@@ -1,5 +1,5 @@
 # Layout-Studio – Projektkontext
-Stand: 30.11.2026 · Projektphase: E1a in Arbeit (Rev. 4)
+Stand: 30.11.2026 · Projektphase: E1a abgeschlossen (v0.2.0-rev4), E1b als Nächstes
 
 ## 1. Worum geht's
 Ein WYSIWYG-Dashboard-Editor als **eigener Menüpunkt in der Home-Assistant-Seitenleiste** (Custom Panel), ausgeliefert als **eigene HACS-Integration**.
@@ -35,7 +35,8 @@ https://claude.ai/artifact/Jf98repog3Mm9ss7XApa9k
 - Pro Etappe ein HACS-Release (Git-Tag); Rollback über HACS-Version
 
 ## 4. Repo & Ablage
-- Code: https://github.com/Voejelschi/layout-studio (öffentlich, für HACS). Stand: Rev. 4 (E1a), letzter Release v0.1.0
+- Code: https://github.com/Voejelschi/layout-studio (öffentlich, für HACS). Stand: Rev. 4 = Release v0.2.0-rev4 (E1a abgeschlossen)
+- Releases entstehen automatisch: `.github/workflows/release.yml` legt bei jeder Änderung an `const.py` ein Release `v<VERSION>-rev<REVISION>` an (HACS-Marktplatz lädt ohne Releases nicht – 404 auf refs/heads/<sha>.zip). Claude darf selbst keine Tags/Releases anlegen → REVISION/VERSION hochzählen und pushen genügt. Vor dem Push `git pull --ff-only`, Alex/andere Sessions committen auch
 - Bestehendes Repo für Dashboards/Config: Voejelschi/homeassistant
 - Doku: Notion-Hub „Home Assistant“
 
@@ -117,7 +118,8 @@ Typische Fallen: Scope-Wildwuchs (→ Parkplatz, WIP = 1), Faden verlieren nach 
 - E0-Abnahme (30.11.): 4 Fremd-Karten inkl. card-mod rendern ✔, Overlay fängt Klicks ab ✔, Speichern + Gegenprobe ✔, Kiosk nur im Entwurf ✔. Funde in Alex' HA: mushroom + mushroom-better-sliders kollidieren, tote Ressource /local/logbook-card.js.
 - Fire-Tablet ist mit normalem (Nicht-Admin-)Benutzer angemeldet → Mess-Seite für alle Benutzer.
 - Rev. 4 (E1a): Neuaufbau in Lit/TS (Vite). Studio: Ebenen | Raster-Leinwand | Inspector (Raster/Zelle/Profile/Code), Profile + Messungen in `.storage/layout_studio`, Mess-Seite `/layout-studio-messen` (ohne Seitenleisten-Eintrag, auch Nicht-Admins), Entwurf → Vorschau (iframe) → Veröffentlichen in eigenes Dashboard; fremde Dashboards werden nie überschrieben, eigene nur nach Bestätigung. Zellen sind noch Platzhalter (markdown).
-- Nächster Schritt: Alex testet Rev. 4 → E1a-Abnahme (Messwert vom Fire = Profil, veröffentlichtes Dashboard läuft auf dem Fire) → Release v0.2.0 → E1b.
+- E1a-Abnahme (30.11.): alle 5 Testpunkte ok (Studio lädt, Mess-Seite auf dem Fire, Messung → Profil, Entwurf/Vorschau, veröffentlichtes Dashboard füllt das Fire ohne Scrollen).
+- Nächster Schritt: E1b abstimmen – echte Karten statt Platzhalter, Drag & Drop mit Raster-Snap, Bearbeiten-/Bedienen-Modus.
 
 ## 14. Code-Aufbau
 - `custom_components/layout_studio/__init__.py` – Store laden, WebSocket-Befehle, statischer Pfad, zwei Panels (Studio admin-only, Mess-Seite für alle)
