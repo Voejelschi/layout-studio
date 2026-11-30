@@ -1,0 +1,40 @@
+# Legt bei jeder neuen Revision automatisch ein GitHub-Release an,
+# damit der HACS-Marktplatz die Integration sauber laden kann.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "custom_components/layout_studio/const.py"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version und Revision aus const.py lesen
+        id: v
+        run: |
+          V=$(grep -oP '^VERSION = "\K[^"]+' custom_components/layout_studio/const.py)
+          R=$(grep -oP '^REVISION = \K[0-9]+' custom_components/layout_studio/const.py)
+          echo "tag=v${V}-rev${R}" >> "$GITHUB_OUTPUT"
+          echo "title=v${V} · Rev. ${R}" >> "$GITHUB_OUTPUT"
+
+      - name: Release anlegen (nur wenn neu)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1; then
+            echo "Release existiert schon"; exit 0
+          fi
+          gh release create "${{ steps.v.outputs.tag }}" \
+            --target "$GITHUB_SHA" \
+            --title "${{ steps.v.outputs.title }}" \
+            --generate-notes --latest
