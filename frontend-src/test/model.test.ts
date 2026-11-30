@@ -119,3 +119,27 @@ test("Bibliothek: Raum über Gerät, versteckte/Diagnose-Entitäten raus, Suche"
   assert.deepEqual(entityList(hass, "", "", "_none").map((e) => e.id), ["light.flur"]);
   assert.deepEqual(entityList(hass, "küche").map((e) => e.id), ["light.kueche"]);
 });
+
+import { neededRows, cellHeight } from "../src/model.ts";
+
+test("Zeilenbedarf aus Inhaltshöhe (Fire: Zeile 146, Abstand 12)", () => {
+  const m = defaultProject("f").model;
+  assert.equal(cellHeight(m, fire, 1), 146);
+  assert.equal(cellHeight(m, fire, 2), 304);
+  assert.equal(neededRows(m, fire, 0), 1);
+  assert.equal(neededRows(m, fire, 146), 1);
+  assert.equal(neededRows(m, fire, 147), 2);
+  assert.equal(neededRows(m, fire, 304), 2);
+  assert.equal(neededRows(m, fire, 305), 3);
+});
+
+import { typeFits } from "../src/model.ts";
+
+test("Kartentyp passt zur Entität", () => {
+  assert.ok(!typeFits("thermostat", "sensor.klima_sensor_1_temperatur"));
+  assert.ok(typeFits("thermostat", "climate.wohnen"));
+  assert.ok(typeFits("gauge", "sensor.temp"));
+  assert.ok(typeFits("tile", "sensor.temp"));
+  assert.ok(typeFits("custom:mushroom-entity-card", "sensor.temp")); // HACS: nicht bewerten
+  assert.ok(typeFits("thermostat", undefined));
+});

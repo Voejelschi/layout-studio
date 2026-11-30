@@ -8,8 +8,8 @@ import type { CardConf, Cell, Hass, Measurement, Model, Profile, Project, Studio
 import * as api from "./api";
 import {
   CARD_TYPES, DRAFT_URL, HEADER_HEIGHT, VIEW_PATH, canPlace, cardLabel, cellAt, cellCard, clampCell,
-  defaultCard, defaultProject, entityList, freeSpot, newCellAt, newId, normalizeProject, overlapping,
-  pointToSlot, rowHeight, slug, switchType, toLovelace, validUrlPath,
+  cellHeight, defaultCard, defaultProject, entityList, neededRows, freeSpot, newCellAt, newId, normalizeProject, overlapping,
+  pointToSlot, rowHeight, slug, switchType, toLovelace, typeFits, validUrlPath,
 } from "./model";
 import { initRuntime } from "./cards";
 import { REV } from "./version";
@@ -51,6 +51,10 @@ export class LayoutStudioPanel extends LitElement {
   @state() private _yamlErr = "";
   @state() private _confirmDel = false;
   @state() private _cardsReady = false;
+  /** Gemessene natürliche Inhaltshöhe je Zelle (px, ungezoomt) */
+  @state() private _heights: Record<string, number> = {};
+  /** Zellen, die nach einer Kartenänderung kurz automatisch mitwachsen dürfen (ID → bis Zeitpunkt) */
+  private _autoGrow = new Map<string, number>();
   @state() private _zoom = 0.6;
   @state() private _status = "";
   @state() private _busy = false;
@@ -160,7 +164,41 @@ export class LayoutStudioPanel extends LitElement {
 
   private _setCards(cellId: string, cards: CardConf[]) {
     this._setCell(cellId, { cards });
+    // Custom Cards laden teils verzögert → 4 s lang darf die Zelle mitwachsen
+    this._autoGrow.set(cellId, Date.now() + 4000);
     this._syncYaml();
+  }
+
+  /** Meldung von <ls-card>: natürliche Höhe des Inhalts */
+  private _onSize(cellId: string, height: number) {
+    if (this._heights[cellId] === height) return;
+    this._heights = { ...this._heights, [cellId]: height };
+    const until = this._autoGrow.get(cellId);
+    if (until && Date.now() < until) this._fit(cellId, true);
+    else this._autoGrow.delete(cellId);
+  }
+
+  /** Zellhöhe an den Inhalt anpassen. auto = nur wachsen und leise bleiben, wenn es passt */
+  private _fit(cellId: string, auto = false) {
+    const c = this._model.cells.find((x) => x.id === cellId);
+    const h = this._heights[cellId];
+    if (!c || !h) return;
+    const need = Math.min(neededRows(this._model, this._profile, h), this._model.rows);
+    if (need === c.rowSpan || (auto && need < c.rowSpan)) return;
+    const next = { ...c, rowSpan: need };
+    if (canPlace(this._model, next)) {
+      this._setCell(cellId, { rowSpan: need });
+      this._flash(`✔ „${c.name}“ ist jetzt ${need} Zeile${need === 1 ? "" : "n"} hoch`);
+    } else {
+      this._autoGrow.delete(cellId);
+      this._flash(`! „${c.name}“ braucht ${need} Zeilen – darunter ist belegt. Platz schaffen, dann „Höhe anpassen“.`);
+    }
+  }
+
+  /** Ragt der Inhalt über die Zelle hinaus? (2 px Toleranz) */
+  private _tooTall(c: Cell): boolean {
+    const h = this._heights[c.id];
+    return !!h && c.cards.length > 0 && h > cellHeight(this._model, this._profile, c.rowSpan) + 2;
   }
 
   private _updateCard(cellId: string, card: CardConf) {
@@ -473,7 +511,7 @@ export class LayoutStudioPanel extends LitElement {
     return html`
       <ul>
         ${this._model.cells.map((c) => html`
-          <li class="${c.id === this._selected ? "sel" : ""} ${bad.has(c.id) ? "bad" : ""}" @click=${() => this._select(c.id)}>
+          <li class="${c.id === this._selected ? "sel" : ""} ${bad.has(c.id) || this._tooTall(c) ? "bad" : ""}" @click=${() => this._select(c.id)}>
             <span>${c.name}</span><small>${c.col},${c.row} · ${c.colSpan}×${c.rowSpan}</small>
           </li>
           ${c.cards.map((k) => html`
@@ -481,7 +519,7 @@ export class LayoutStudioPanel extends LitElement {
               @click=${() => this._select(c.id, k.id)}><span>↳ ${cardLabel(k, this.hass)}</span><small>${k.config.type}</small></li>`)}`)}
       </ul>
       <button @click=${this._addCell}>+ Leere Zelle</button>
-      ${bad.size ? html`<p class="warn">Rot = überlappt sich</p>` : nothing}
+      ${bad.size || this._model.cells.some((c) => this._tooTall(c)) ? html`<p class="warn">Rot = überlappt sich oder Inhalt zu hoch</p>` : nothing}
     `;
   }
 
@@ -554,11 +592,12 @@ export class LayoutStudioPanel extends LitElement {
           const sel = c.id === this._selected;
           const dragging = d?.id === c.id;
           return html`
-            <div class="cell ${c.cards.length ? "live" : "ph"} ${sel ? "sel" : ""} ${bad.has(c.id) ? "bad" : ""} ${dragging ? "dragging" : ""}"
+            <div class="cell ${c.cards.length ? "live" : "ph"} ${sel ? "sel" : ""} ${bad.has(c.id) || this._tooTall(c) ? "bad" : ""} ${dragging ? "dragging" : ""}"
               style=${pos(c)} @click=${() => { if (!edit) this._select(c.id, this._selected === c.id ? this._selCard : null); }}>
               ${c.cards.length
                 ? (this._cardsReady
-                    ? html`<ls-card .hass=${this.hass} .config=${cellCard(c)}></ls-card>`
+                    ? html`<ls-card .hass=${this.hass} .config=${cellCard(c)}
+                        @ls-size=${(e: CustomEvent) => this._onSize(c.id, e.detail.height)}></ls-card>`
                     : html`<div class="loading">Karten laden …</div>`)
                 : html`<span class="label">${c.name}</span>`}
               ${edit ? html`
@@ -566,6 +605,7 @@ export class LayoutStudioPanel extends LitElement {
                   @pointerdown=${(e: PointerEvent) => this._dragStart(e, c, "move")}
                   @pointermove=${this._dragMove} @pointerup=${this._dragEnd} @pointercancel=${this._dragEnd}>
                   ${c.cards.length ? html`<span class="tag">${c.name}${c.cards.length > 1 ? ` · ${c.cards.length}` : ""}</span>` : nothing}
+                  ${this._tooTall(c) ? html`<span class="over" title="Inhalt ragt über die Zelle – Zelle auswählen → „Höhe anpassen“">⚠ zu hoch</span>` : nothing}
                   <div class="handle" title="Größe ändern"
                     @pointerdown=${(e: PointerEvent) => this._dragStart(e, c, "resize")}
                     @pointermove=${this._dragMove} @pointerup=${this._dragEnd} @pointercancel=${this._dragEnd}></div>
@@ -644,6 +684,13 @@ export class LayoutStudioPanel extends LitElement {
         ${this._num("Höhe", c.rowSpan, 1, m.rows, (rowSpan) => this._setCell(c.id, { rowSpan }))}
       </div>
 
+      ${c.cards.length ? html`
+        <div class="row">
+          <button class="small" @click=${() => this._fit(c.id)}
+            title="Zellhöhe auf den Inhalt setzen (wächst oder schrumpft)">Höhe anpassen</button>
+          ${this._tooTall(c) ? html`<span class="hint err">Inhalt ist höher als die Zelle</span>` : nothing}
+        </div>` : nothing}
+
       <h3>Karten ${c.cards.length > 1 ? html`<small class="hint">(Stapel, oben → unten)</small>` : nothing}</h3>
       ${c.cards.length === 0 ? html`<p class="hint">Leer = Platzhalter. Entität aus der Bibliothek hierher ziehen oder dort ＋ tippen.</p>` : nothing}
       <ul class="cards">
@@ -676,7 +723,11 @@ export class LayoutStudioPanel extends LitElement {
           <label>Kartentyp
             <select @change=${(e: Event) => this._updateCard(c.id, switchType(card, (e.target as HTMLSelectElement).value))}>
               ${known ? nothing : html`<option selected value=${type}>${type} (eigener)</option>`}
-              ${CARD_TYPES.map((t) => html`<option value=${t.type} ?selected=${t.type === type}>${t.label}</option>`)}
+              ${CARD_TYPES.map((t) => {
+                const fits = typeFits(t.type, entity);
+                return html`<option value=${t.type} ?selected=${t.type === type} ?disabled=${!fits && t.type !== type}>
+                  ${t.label}${fits ? "" : ` – braucht ${t.domains!.join("/")}`}</option>`;
+              })}
             </select>
           </label>
           ${known?.entity || entity ? html`
@@ -689,6 +740,7 @@ export class LayoutStudioPanel extends LitElement {
                 }} />
             </label>` : nothing}
         </div>
+        ${typeFits(type, entity) ? nothing : html`<p class="hint err">✖ „${known?.label ?? type}“ funktioniert nur mit ${known?.domains?.join(" / ")}-Entitäten – „${entity}“ ist ${entity.split(".")[0]}. Anderen Kartentyp wählen.</p>`}
         <datalist id="ls-entities">${guard([Object.keys(states).length], () =>
           Object.keys(states).sort().map((id) => html`<option value=${id}></option>`))}</datalist>
         <label>YAML (für alles, was oben fehlt – auch HACS-Karten)
@@ -841,6 +893,7 @@ export class LayoutStudioPanel extends LitElement {
     .handle { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none;
       background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, .7) 50%); border-bottom-right-radius: 12px; opacity: 0; }
     .cell:hover .handle, .cell.sel .handle { opacity: 1; }
+    .over { position: absolute; bottom: 4px; left: 4px; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--error-color, #db4437); color: #fff; pointer-events: none; }
     .ghost { z-index: 3; border-radius: 12px; border: 2px dashed #fff; background: rgba(3, 169, 244, .25); pointer-events: none; }
     .ghost.no { border-color: var(--error-color, #db4437); background: rgba(219, 68, 55, .3); }
     li.sub { padding-left: 18px; font-size: 13px; }
