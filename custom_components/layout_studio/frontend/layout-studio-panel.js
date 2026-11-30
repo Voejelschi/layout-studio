@@ -1,14 +1,20 @@
 /*
  * Layout-Studio – Panel
- * Rev. 1 · E0 Spike (Machbarkeitstests, Wegwerf-Code erlaubt)
+ * Rev. 2 · E0 Spike (Machbarkeitstests, Wegwerf-Code erlaubt)
  *
  * Changelog
+ *   Rev. 2  Fix: Karten-Helfer fehlten beim direkten Öffnen → Lovelace selbst nachladen
+ *           + Fallback-Erzeugung; Ressourcen parallel mit Timeout und ohne Doppel-Laden
+ *           (card-mod-Warnung); Menü-Knopf; iframe erst wenn Entwurf existiert.
  *   Rev. 1  Spike: Umgebung/Messen, Fremd-Karten rendern + Bearbeiten-Overlay,
  *           Entwurfs-Dashboard per WebSocket anlegen/speichern,
  *           Vorschau skaliert vs. iframe in Gerätegröße, Kiosk-Test.
  */
 
-const REV = 1;
+const REV = 2;
+
+const withTimeout = (p, ms, what = "Timeout") =>
+  Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
 const DRAFT_URL = "layout-studio-draft";
 const DRAFT_VIEW = "spike";
 
@@ -37,6 +43,8 @@ class LayoutStudioPanel extends HTMLElement {
     for (const c of this._cards) {
       try { c.hass = hass; } catch (e) { /* ignorieren */ }
     }
+    const m = this.shadowRoot.querySelector("ha-menu-button");
+    if (m) m.hass = hass;
     if (!this._started) {
       this._started = true;
       this._start();
@@ -44,7 +52,11 @@ class LayoutStudioPanel extends HTMLElement {
   }
 
   set panel(p) { this._panelCfg = p; }
-  set narrow(n) { this._narrow = n; }
+  set narrow(n) {
+    this._narrow = n;
+    const m = this.shadowRoot.querySelector("ha-menu-button");
+    if (m) m.narrow = n;
+  }
   set route(r) { this._route = r; }
 
   /* ---------- Start ---------- */
@@ -54,12 +66,45 @@ class LayoutStudioPanel extends HTMLElement {
     this._entity = lights.find((e) => e.startsWith("light.")) || lights[0] || null;
     this._entityOptions = lights.sort();
     this._renderShell();
+    this._renderMeasure();
     this.log("info", `Layout-Studio Rev. ${REV} gestartet · HA ${this._hass.config.version}`);
+    await this._ensureLovelace();
     await this._loadResources();
     this._checkHelpers();
-    this._renderCardsTest();
-    this._renderPreview();
-    this._renderMeasure();
+    this._draftExists = await this._checkDraft();
+    await this._renderCardsTest();
+    await this._renderPreview();
+  }
+
+  /* ---------- Lovelace-Grundlagen nachladen ---------- */
+  // loadCardHelpers + Standardkarten gibt's erst, wenn einmal ein Dashboard geladen wurde.
+  // Öffnet man das Studio direkt, laden wir den Lovelace-Teil des Frontends selbst.
+
+  async _ensureLovelace() {
+    if (typeof window.loadCardHelpers === "function") {
+      this.log("ok", "Karten-Helfer schon da");
+      return;
+    }
+    try {
+      await withTimeout(customElements.whenDefined("partial-panel-resolver"), 3000);
+      const ppr = document.createElement("partial-panel-resolver");
+      const routes = ppr._getRoutes([{ component_name: "lovelace", url_path: "a" }]);
+      await withTimeout(routes.routes.a.load(), 8000, "Lovelace lädt nicht");
+      await withTimeout(customElements.whenDefined("hui-view"), 5000, "hui-view fehlt");
+    } catch (e) {
+      this.log("warn", `Lovelace nachladen: ${e.message || e}`);
+    }
+    this.log(typeof window.loadCardHelpers === "function" ? "ok" : "warn",
+      `Karten-Helfer ${typeof window.loadCardHelpers === "function" ? "nachgeladen" : "fehlen – nutze Fallback"}`);
+  }
+
+  async _checkDraft() {
+    try {
+      const list = await this._hass.callWS({ type: "lovelace/dashboards/list" });
+      return list.some((d) => d.url_path === DRAFT_URL);
+    } catch (e) {
+      return false;
+    }
   }
 
   /* ---------- Log ---------- */
@@ -75,6 +120,33 @@ class LayoutStudioPanel extends HTMLElement {
   // Custom Cards werden normalerweise erst geladen, wenn ein Dashboard geöffnet wird.
   // Öffnet man direkt das Studio, fehlen sie – darum laden wir sie selbst nach.
 
+  _alreadyLoaded(url) {
+    let path;
+    try { path = new URL(url, location.origin).pathname; } catch (e) { return false; }
+    const seen = [
+      ...[...document.querySelectorAll("script[src], link[href]")].map((e) => e.src || e.href),
+      ...performance.getEntriesByType("resource").map((e) => e.name),
+    ];
+    return seen.some((u) => { try { return new URL(u).pathname === path; } catch (e) { return false; } });
+  }
+
+  _loadOne(r) {
+    if (r.type === "module") return import(r.url);
+    if (r.type === "js") {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = r.url; s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    if (r.type === "css") {
+      const l = document.createElement("link");
+      l.rel = "stylesheet"; l.href = r.url;
+      document.head.appendChild(l);
+    }
+    return Promise.resolve();
+  }
+
   async _loadResources() {
     let res = [];
     try {
@@ -83,33 +155,19 @@ class LayoutStudioPanel extends HTMLElement {
       this.log("fail", `Ressourcenliste nicht lesbar: ${e.message || e}`);
       return;
     }
-    let ok = 0, fail = 0;
-    for (const r of res) {
-      try {
-        if (r.type === "module") {
-          await import(r.url);
-        } else if (r.type === "js") {
-          if (!document.querySelector(`script[src="${r.url}"]`)) {
-            await new Promise((resolve, reject) => {
-              const s = document.createElement("script");
-              s.src = r.url; s.onload = resolve; s.onerror = reject;
-              document.head.appendChild(s);
-            });
-          }
-        } else if (r.type === "css") {
-          if (!document.querySelector(`link[href="${r.url}"]`)) {
-            const l = document.createElement("link");
-            l.rel = "stylesheet"; l.href = r.url;
-            document.head.appendChild(l);
-          }
-        }
-        ok++;
-      } catch (e) {
+    const todo = res.filter((r) => !this._alreadyLoaded(r.url));
+    const skipped = res.length - todo.length;
+    // parallel, jede Datei max. 8 s – eine hängende Ressource blockiert nicht mehr alles
+    const results = await Promise.allSettled(todo.map((r) => withTimeout(this._loadOne(r), 8000)));
+    let fail = 0;
+    results.forEach((x, i) => {
+      if (x.status === "rejected") {
         fail++;
-        this.log("warn", `Ressource fehlgeschlagen: ${r.url}`);
+        this.log("warn", `Ressource fehlgeschlagen: ${todo[i].url} (${x.reason?.message || x.reason})`);
       }
-    }
-    this.log(fail ? "warn" : "ok", `${ok} von ${res.length} Dashboard-Ressourcen geladen`);
+    });
+    this.log(fail ? "warn" : "ok",
+      `Ressourcen: ${todo.length - fail} nachgeladen, ${skipped} waren schon da, ${fail} Fehler`);
   }
 
   _checkHelpers() {
@@ -124,9 +182,6 @@ class LayoutStudioPanel extends HTMLElement {
     for (const [tag, name] of Object.entries(tags)) {
       const found = !!customElements.get(tag);
       this.log(found ? "ok" : "warn", `${name}: ${found ? "verfügbar" : "nicht gefunden (Element " + tag + ")"}`);
-    }
-    if (typeof window.loadCardHelpers !== "function") {
-      this.log("fail", "window.loadCardHelpers fehlt – Karten können nicht erzeugt werden");
     }
   }
 
@@ -152,8 +207,17 @@ class LayoutStudioPanel extends HTMLElement {
   }
 
   async _createCard(config) {
-    const helpers = await window.loadCardHelpers();
-    const el = helpers.createCardElement(config);
+    let el;
+    if (typeof window.loadCardHelpers === "function") {
+      const helpers = await window.loadCardHelpers();
+      el = helpers.createCardElement(config);
+    } else {
+      // Fallback: Element direkt erzeugen (custom:xyz → <xyz>, tile → <hui-tile-card>)
+      const tag = config.type.startsWith("custom:") ? config.type.slice(7) : `hui-${config.type}-card`;
+      await withTimeout(customElements.whenDefined(tag), 5000, `<${tag}> nicht definiert`);
+      el = document.createElement(tag);
+      el.setConfig(config);
+    }
     el.hass = this._hass;
     this._cards.push(el);
     // Ist die Karte noch nicht definiert, meldet HA später „ll-rebuild“ → neu erzeugen
@@ -198,7 +262,7 @@ class LayoutStudioPanel extends HTMLElement {
         const card = await this._createCard(d.config);
         slot.appendChild(card);
       } catch (e) {
-        status.textContent = "✖ Fehler beim Erzeugen";
+        status.textContent = `✖ ${e.message || e}`;
         this.log("fail", `${d.label}: ${e.message || e}`);
         continue;
       }
@@ -267,6 +331,7 @@ class LayoutStudioPanel extends HTMLElement {
         this.log("info", `Dashboard „${DRAFT_URL}“ existiert schon`);
       }
       await this._hass.callWS({ type: "lovelace/config/save", url_path: DRAFT_URL, config: this._draftConfig() });
+      this._draftExists = true;
       this.log("ok", "Entwurf gespeichert (grid-layout + Kiosk-Einstellung)");
       // Gegenprobe: wieder einlesen
       const back = await this._hass.callWS({ type: "lovelace/config", url_path: DRAFT_URL });
@@ -308,7 +373,11 @@ class LayoutStudioPanel extends HTMLElement {
     if (this._entity) {
       for (const d of this._testCards()) {
         const wrap = document.createElement("div");
-        wrap.appendChild(await this._createCard(d.config));
+        try {
+          wrap.appendChild(await this._createCard(d.config));
+        } catch (e) {
+          wrap.textContent = `✖ ${d.label}`;
+        }
         device.appendChild(wrap);
       }
     }
@@ -326,6 +395,10 @@ class LayoutStudioPanel extends HTMLElement {
 
   _reloadIframe() {
     const frame = this.shadowRoot.getElementById("frame");
+    if (!this._draftExists) {
+      frame.removeAttribute("src");
+      return;
+    }
     const q = this._kioskInIframe ? "" : "?disable_km";
     frame.src = `/${DRAFT_URL}/${DRAFT_VIEW}${q}`;
   }
@@ -354,7 +427,7 @@ class LayoutStudioPanel extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         :host { display:block; height:100%; overflow:auto; background: var(--primary-background-color); color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif); }
-        header { display:flex; align-items:center; gap:12px; padding:12px 20px; background: var(--app-header-background-color, #1c1c1c); color: var(--app-header-text-color, #fff); position: sticky; top:0; z-index:5; }
+        header { display:flex; align-items:center; gap:12px; padding:8px 20px 8px 8px; background: var(--app-header-background-color, #1c1c1c); color: var(--app-header-text-color, #fff); position: sticky; top:0; z-index:5; }
         header h1 { font-size:20px; margin:0; font-weight:500; }
         header .rev { opacity:.6; font-size:12px; }
         main { padding:20px; display:grid; gap:20px; max-width:1400px; }
@@ -379,6 +452,7 @@ class LayoutStudioPanel extends HTMLElement {
         ol { margin:0; padding-left:20px; font-size:14px; line-height:1.6; }
       </style>
       <header>
+        <ha-menu-button></ha-menu-button>
         <h1>Layout-Studio</h1><span class="rev">Rev. ${REV} · Spike E0</span>
       </header>
       <main>
@@ -438,6 +512,10 @@ class LayoutStudioPanel extends HTMLElement {
         </section>
       </main>
     `;
+
+    const menu = this.shadowRoot.querySelector("ha-menu-button");
+    menu.hass = this._hass;
+    menu.narrow = this._narrow;
 
     const $ = (id) => this.shadowRoot.getElementById(id);
     $("entity").addEventListener("change", (e) => { this._entity = e.target.value; this._resetCards(); });

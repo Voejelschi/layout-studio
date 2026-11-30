@@ -3,7 +3,7 @@
 DOMAIN = "layout_studio"
 
 # Revisionsnummer – wird auch im Panel angezeigt
-REVISION = 1
+REVISION = 2
 VERSION = "0.0.1"
 
 PANEL_URL_PATH = "layout-studio"

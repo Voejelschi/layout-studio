@@ -34,7 +34,7 @@ https://claude.ai/artifact/Jf98repog3Mm9ss7XApa9k
 - Pro Etappe ein HACS-Release (Git-Tag); Rollback über HACS-Version
 
 ## 4. Repo & Ablage
-- Code: https://github.com/Voejelschi/layout-studio (öffentlich, für HACS). Stand: Rev. 1 (Spike E0)
+- Code: https://github.com/Voejelschi/layout-studio (öffentlich, für HACS). Stand: Rev. 2 (Spike E0)
 - Bestehendes Repo für Dashboards/Config: Voejelschi/homeassistant
 - Doku: Notion-Hub „Home Assistant“
 
@@ -111,7 +111,8 @@ Smart Guides & Ausrichten · Tastenkürzel (laufend) · Zustands-Simulator · QR
 
 ## 13. Stand + nächster Schritt
 - Rev. 1: Integrations-Gerüst (config_flow, Panel nur für Admins) + Spike-Testseite (Messen, 4 Fremd-Karten inkl. card-mod-Check, Bearbeiten-Overlay, Entwurf `layout-studio-draft` per WebSocket, Vorschau skaliert vs. iframe, Kiosk-Schalter). Das Panel lädt die Dashboard-Ressourcen selbst nach, weil Custom Cards sonst erst beim Öffnen eines Dashboards geladen werden.
-- Nächster Schritt: Alex testet Rev. 1 (5 Testpunkte oben auf der Seite) → Ergebnisse auswerten → E0 abschließen → E1a.
+- Rev. 2: Fix „Fehler beim Erzeugen“ bei allen Karten – loadCardHelpers fehlt, wenn das Studio direkt geöffnet wird → Lovelace-Frontend selbst nachladen + Fallback-Erzeugung; Ressourcen parallel mit Timeout, schon geladene überspringen (card-mod doppelt geladen); Menü-Knopf; iframe erst nach gespeichertem Entwurf.
+- Nächster Schritt: Alex testet Rev. 2 (5 Testpunkte oben auf der Seite) → Ergebnisse auswerten → E0 abschließen → E1a.
 
 ## 14. Code-Aufbau
 - `custom_components/layout_studio/__init__.py` – registriert statischen Pfad + Panel
