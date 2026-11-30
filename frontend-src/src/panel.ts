@@ -9,7 +9,7 @@ import * as api from "./api";
 import {
   CARD_TYPES, DRAFT_URL, HEADER_HEIGHT, VIEW_PATH, canPlace, cardLabel, cellAt, cellCard, clampCell,
   cellHeight, defaultCard, defaultProject, entityList, neededRows, freeSpot, newCellAt, newId, normalizeProject, overlapping,
-  pointToSlot, rowHeight, slug, switchType, toLovelace, validUrlPath,
+  pointToSlot, rowHeight, slug, switchType, toLovelace, typeFits, validUrlPath,
 } from "./model";
 import { initRuntime } from "./cards";
 import { REV } from "./version";
@@ -723,7 +723,11 @@ export class LayoutStudioPanel extends LitElement {
           <label>Kartentyp
             <select @change=${(e: Event) => this._updateCard(c.id, switchType(card, (e.target as HTMLSelectElement).value))}>
               ${known ? nothing : html`<option selected value=${type}>${type} (eigener)</option>`}
-              ${CARD_TYPES.map((t) => html`<option value=${t.type} ?selected=${t.type === type}>${t.label}</option>`)}
+              ${CARD_TYPES.map((t) => {
+                const fits = typeFits(t.type, entity);
+                return html`<option value=${t.type} ?selected=${t.type === type} ?disabled=${!fits && t.type !== type}>
+                  ${t.label}${fits ? "" : ` – braucht ${t.domains!.join("/")}`}</option>`;
+              })}
             </select>
           </label>
           ${known?.entity || entity ? html`
@@ -736,6 +740,7 @@ export class LayoutStudioPanel extends LitElement {
                 }} />
             </label>` : nothing}
         </div>
+        ${typeFits(type, entity) ? nothing : html`<p class="hint err">✖ „${known?.label ?? type}“ funktioniert nur mit ${known?.domains?.join(" / ")}-Entitäten – „${entity}“ ist ${entity.split(".")[0]}. Anderen Kartentyp wählen.</p>`}
         <datalist id="ls-entities">${guard([Object.keys(states).length], () =>
           Object.keys(states).sort().map((id) => html`<option value=${id}></option>`))}</datalist>
         <label>YAML (für alles, was oben fehlt – auch HACS-Karten)

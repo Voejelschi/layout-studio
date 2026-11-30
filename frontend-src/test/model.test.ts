@@ -132,3 +132,14 @@ test("Zeilenbedarf aus Inhaltshöhe (Fire: Zeile 146, Abstand 12)", () => {
   assert.equal(neededRows(m, fire, 304), 2);
   assert.equal(neededRows(m, fire, 305), 3);
 });
+
+import { typeFits } from "../src/model.ts";
+
+test("Kartentyp passt zur Entität", () => {
+  assert.ok(!typeFits("thermostat", "sensor.klima_sensor_1_temperatur"));
+  assert.ok(typeFits("thermostat", "climate.wohnen"));
+  assert.ok(typeFits("gauge", "sensor.temp"));
+  assert.ok(typeFits("tile", "sensor.temp"));
+  assert.ok(typeFits("custom:mushroom-entity-card", "sensor.temp")); // HACS: nicht bewerten
+  assert.ok(typeFits("thermostat", undefined));
+});

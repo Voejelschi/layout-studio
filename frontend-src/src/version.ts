@@ -5,6 +5,7 @@ export const REV = 7;
  * Changelog
  *   Rev. 7  Fix: Stapel ragten in die Zelle darunter. Studio misst die Kartenhöhe, Zelle wächst nach dem
  *           Stapeln automatisch (wenn darunter frei), sonst Warnung „⚠ zu hoch“; Knopf „Höhe anpassen“.
+ *           Fix: Kartentypen passend zur Entität (Thermostat nur climate usw.), neu: Anzeige (Gauge).
  *   Rev. 6  E1b Teil 1: echte Live-Karten in den Zellen, Entitäten-Bibliothek (Suche, Raum, Typ), Ablegen per
  *           Ziehen/＋ (Tile, gestapelt in belegter Zelle), Zellen ziehen + Größe ändern mit Raster-Snap,
  *           Modi Bearbeiten/Bedienen/Vorschau, Karten-Inspector (Typ, Entität, YAML, Reihenfolge).

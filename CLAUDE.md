@@ -124,7 +124,7 @@ Typische Fallen: Scope-Wildwuchs (→ Parkplatz, WIP = 1), Faden verlieren nach 
 - E1b-Entscheidungen (Alex): Karten kommen per Entität aus der Bibliothek (Ziehen oder ＋), Standardkarte = HA-Tile, Ablegen auf belegte Zelle = stapeln (vertical-stack).
 - Rev. 6 (E1b Teil 1, v0.3.0): Zellen haben `cards[]` (0 = Platzhalter, 1 = Karte, mehrere = vertical-stack); Live-Karten auf der Leinwand (`ls-card`, Laufzeit aus dem Spike in `cards.ts`); Entitäten-Bibliothek (Suche, Raum, Domain, ohne versteckte/Diagnose); Zellen ziehen + Größe ändern mit Raster-Snap, belegte Plätze werden abgelehnt; Modi Bearbeiten/Bedienen/Vorschau; Inspector mit Kartenstapel (↑↓✕), Typ, Entität, YAML.
 - Rev. 6 im echten HA installiert (30.11.). Bug von Alex: gestapelte Karten ragen in die Zelle darunter.
-- Rev. 7: Fix – `<ls-card>` meldet die natürliche Kartenhöhe (ResizeObserver); nach Kartenänderungen wächst die Zelle 4 s lang automatisch mit (nur wachsen, nur wenn frei), sonst Warnung + Markierung „⚠ zu hoch“; Inspector-Knopf „Höhe anpassen“ (wächst/schrumpft).
+- Rev. 7: Fix – `<ls-card>` meldet die natürliche Kartenhöhe (ResizeObserver); nach Kartenänderungen wächst die Zelle 4 s lang automatisch mit (nur wachsen, nur wenn frei), sonst Warnung + Markierung „⚠ zu hoch“; Inspector-Knopf „Höhe anpassen“ (wächst/schrumpft). Dazu Fix: Kartentypen nur passend zur Entität wählbar (`typeFits`, z. B. Thermostat nur climate/water_heater), neu Anzeige (Gauge) für Sensoren.
 - Nächster Schritt: Alex testet Rev. 6/7 im echten HA → Feedback (Bugs zuerst) → E1b Teil 2 (Kandidaten: Vorschau = Gerät prüfen, Karten-Höhe füllt Zelle, Undo light) → E1b-Abnahme (Tablet-Seite in < 30 min).
 
 ## 14. Code-Aufbau

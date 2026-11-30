@@ -143,18 +143,27 @@ export function defaultCard(entityId: string): CardConf {
   return { id: newId(), config: { type: "tile", entity: entityId } };
 }
 
-/** Kartentypen im Inspector; alles andere geht über das YAML-Feld */
-export const CARD_TYPES: { type: string; label: string; entity: boolean }[] = [
+/** Kartentypen im Inspector; alles andere geht über das YAML-Feld.
+ *  domains = Entitäts-Domains, mit denen die Karte funktioniert (fehlt = alle) */
+export const CARD_TYPES: { type: string; label: string; entity: boolean; domains?: string[] }[] = [
   { type: "tile", label: "Tile (Standard)", entity: true },
   { type: "button", label: "Button", entity: true },
   { type: "entity", label: "Entität", entity: true },
-  { type: "light", label: "Licht (Rad)", entity: true },
-  { type: "thermostat", label: "Thermostat", entity: true },
-  { type: "media-control", label: "Medien", entity: true },
-  { type: "sensor", label: "Sensor (Verlauf)", entity: true },
-  { type: "picture-entity", label: "Bild / Kamera", entity: true },
+  { type: "light", label: "Licht (Rad)", entity: true, domains: ["light"] },
+  { type: "thermostat", label: "Thermostat", entity: true, domains: ["climate", "water_heater"] },
+  { type: "media-control", label: "Medien", entity: true, domains: ["media_player"] },
+  { type: "gauge", label: "Anzeige (Gauge)", entity: true, domains: ["sensor", "number", "input_number", "counter"] },
+  { type: "sensor", label: "Sensor (Verlauf)", entity: true, domains: ["sensor", "binary_sensor"] },
+  { type: "picture-entity", label: "Bild / Kamera", entity: true, domains: ["camera", "image", "person"] },
   { type: "markdown", label: "Text (Markdown)", entity: false },
 ];
+
+/** Passt der Kartentyp zur Entität? Unbekannte Typen (HACS/YAML) gelten als passend */
+export function typeFits(type: string, entityId: unknown): boolean {
+  const meta = CARD_TYPES.find((t) => t.type === type);
+  if (!meta?.domains || typeof entityId !== "string" || !entityId) return true;
+  return meta.domains.includes(entityId.split(".")[0]);
+}
 
 /** Typ wechseln, Entität mitnehmen, typfremde Felder verwerfen */
 export function switchType(card: CardConf, type: string): CardConf {
