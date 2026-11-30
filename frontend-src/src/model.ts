@@ -61,6 +61,17 @@ export function rowHeight(m: Model, p: Profile): number {
   return Math.max(h, 20);
 }
 
+/** Höhe einer Zelle in px (Zeilen + Abstände dazwischen) */
+export function cellHeight(m: Model, p: Profile, rowSpan: number): number {
+  return rowSpan * rowHeight(m, p) + (rowSpan - 1) * m.gap;
+}
+
+/** Wie viele Rasterzeilen braucht Inhalt mit dieser Höhe? */
+export function neededRows(m: Model, p: Profile, contentHeight: number): number {
+  const rh = rowHeight(m, p);
+  return Math.max(1, Math.ceil((contentHeight + m.gap) / (rh + m.gap)));
+}
+
 /** Erste freie Position für eine neue 1×1-Zelle */
 export function freeSpot(m: Model): { col: number; row: number } {
   for (let row = 1; row <= m.rows; row++) {

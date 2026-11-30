@@ -3,7 +3,7 @@
 DOMAIN = "layout_studio"
 
 # Revisionsnummer – wird auch im Panel angezeigt (mit REV im Frontend gemeinsam hochzählen)
-REVISION = 6
+REVISION = 7
 VERSION = "0.3.0"
 
 # Studio (nur Admins, in der Seitenleiste)

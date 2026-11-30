@@ -100,6 +100,26 @@ export class LsCard extends LitElement {
   private _el?: CardEl;
   private _key = "";
   private _gen = 0;
+  private _ro?: ResizeObserver;
+  private _lastH = -1;
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._ro?.disconnect();
+  }
+
+  /** Natürliche Höhe der Karte melden (ungezoomt), damit das Studio Zellen anpassen kann */
+  private _watch(el: HTMLElement) {
+    this._ro?.disconnect();
+    this._lastH = -1;
+    this._ro = new ResizeObserver(() => {
+      const h = Math.round(el.offsetHeight);
+      if (h === this._lastH || h === 0) return;
+      this._lastH = h;
+      this.dispatchEvent(new CustomEvent("ls-size", { detail: { height: h }, bubbles: true, composed: true }));
+    });
+    this._ro.observe(el);
+  }
 
   protected updated(changed: Map<string, unknown>) {
     if (changed.has("config") || changed.has("hass")) {
@@ -124,6 +144,7 @@ export class LsCard extends LitElement {
       this._el = el;
       const box = this.renderRoot.querySelector(".box");
       box?.replaceChildren(el);
+      this._watch(el);
     } catch (e: any) {
       if (gen === this._gen) this._error = e?.message || String(e);
     }
@@ -135,7 +156,7 @@ export class LsCard extends LitElement {
 
   static styles = css`
     :host { display: block; }
-    .box { display: contents; }
+    .box { display: block; }
     .err { font-size: 12px; color: var(--error-color, #db4437); padding: 8px; }
   `;
 }

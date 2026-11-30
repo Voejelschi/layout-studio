@@ -2919,7 +2919,14 @@ function eo(e, t) {
 	let n = t.height - (e.kiosk ? 0 : 56), r = Math.floor((n - 2 * e.padding - (e.rows - 1) * e.gap) / e.rows);
 	return Math.max(r, 20);
 }
-function to(e) {
+function to(e, t, n) {
+	return n * eo(e, t) + (n - 1) * e.gap;
+}
+function no(e, t, n) {
+	let r = eo(e, t);
+	return Math.max(1, Math.ceil((n + e.gap) / (r + e.gap)));
+}
+function ro(e) {
 	for (let t = 1; t <= e.rows; t++) for (let n = 1; n <= e.cols; n++) {
 		let r = {
 			id: "_",
@@ -2940,7 +2947,7 @@ function to(e) {
 		row: 1
 	};
 }
-function no(e) {
+function io(e) {
 	let t = (e.model?.cells ?? []).map((e) => ({
 		...e,
 		cards: Array.isArray(e.cards) ? e.cards.filter((e) => e && typeof e.config?.type == "string").map((e) => ({
@@ -2956,7 +2963,7 @@ function no(e) {
 		}
 	};
 }
-function ro(e) {
+function ao(e) {
 	return e.cards.length === 0 ? {
 		type: "markdown",
 		content: `### ${e.name}`,
@@ -2966,20 +2973,20 @@ function ro(e) {
 		cards: e.cards.map((e) => ({ ...e.config }))
 	};
 }
-function io(e, t, n = t.id) {
+function oo(e, t, n = t.id) {
 	return t.col < 1 || t.row < 1 || t.colSpan < 1 || t.rowSpan < 1 || t.col + t.colSpan - 1 > e.cols || t.row + t.rowSpan - 1 > e.rows ? !1 : !e.cells.some((e) => e.id !== n && Qa(e, t));
 }
-function ao(e, t, n) {
+function so(e, t, n) {
 	return e.cells.find((e) => t >= e.col && t < e.col + e.colSpan && n >= e.row && n < e.row + e.rowSpan);
 }
-function oo(e, t, n, r) {
+function co(e, t, n, r) {
 	let i = (t.width - 2 * e.padding - (e.cols - 1) * e.gap) / e.cols, a = eo(e, t), o = Math.floor((n - e.padding + e.gap / 2) / (i + e.gap)) + 1, s = Math.floor((r - e.padding + e.gap / 2) / (a + e.gap)) + 1;
 	return {
 		col: Math.min(Math.max(o, 1), e.cols),
 		row: Math.min(Math.max(s, 1), e.rows)
 	};
 }
-function so(e, t, n, r, i) {
+function lo(e, t, n, r, i) {
 	for (let a of [2, 1]) {
 		let o = {
 			id: X(),
@@ -2990,11 +2997,11 @@ function so(e, t, n, r, i) {
 			rowSpan: 1,
 			cards: [i]
 		};
-		if (io(e, o)) return o;
+		if (oo(e, o)) return o;
 	}
 	return null;
 }
-function co(e) {
+function uo(e) {
 	return {
 		id: X(),
 		config: {
@@ -3003,7 +3010,7 @@ function co(e) {
 		}
 	};
 }
-var lo = [
+var fo = [
 	{
 		type: "tile",
 		label: "Tile (Standard)",
@@ -3050,29 +3057,29 @@ var lo = [
 		entity: !1
 	}
 ];
-function uo(e, t) {
-	let n = e.config.entity, r = lo.find((e) => e.type === t), i = { type: t };
+function po(e, t) {
+	let n = e.config.entity, r = fo.find((e) => e.type === t), i = { type: t };
 	return r?.entity && typeof n == "string" && (i.entity = n), t === "markdown" && (i.content = typeof n == "string" ? `{{ states('${n}') }}` : "Text"), {
 		...e,
 		config: i
 	};
 }
-function fo(e, t) {
+function mo(e, t) {
 	let n = e.config.entity;
 	return typeof n == "string" ? String(t?.states?.[n]?.attributes?.friendly_name ?? n) : e.config.type;
 }
-function po(e, t) {
+function ho(e, t) {
 	let n = e.entities?.[t];
 	return n?.area_id ? n.area_id : (n?.device_id ? e.devices?.[n.device_id] : void 0)?.area_id ?? null;
 }
-function mo(e, t = "", n = "", r = "") {
+function go(e, t = "", n = "", r = "") {
 	let i = t.trim().toLowerCase(), a = [];
 	for (let [t, o] of Object.entries(e.states ?? {})) {
 		let s = e.entities?.[t];
 		if (s?.hidden || s?.entity_category) continue;
 		let c = t.split(".")[0];
 		if (n && c !== n) continue;
-		let l = po(e, t);
+		let l = ho(e, t);
 		if (r && (r === "_none" ? l !== null : l !== r)) continue;
 		let u = String(o.attributes?.friendly_name ?? t);
 		(!i || u.toLowerCase().includes(i) || t.includes(i)) && a.push({
@@ -3084,11 +3091,11 @@ function mo(e, t = "", n = "", r = "") {
 	}
 	return a.sort((e, t) => e.name.localeCompare(t.name, "de"));
 }
-function ho(e, t) {
+function _o(e, t) {
 	let n = e.model, r = eo(n, t), i = n.cells.map((e) => {
 		let t = Za(e, n);
 		return {
-			...ro(t),
+			...ao(t),
 			view_layout: {
 				"grid-column": `${t.col} / span ${t.colSpan}`,
 				"grid-row": `${t.row} / span ${t.rowSpan}`
@@ -3115,31 +3122,31 @@ function ho(e, t) {
 		hide_sidebar: !0
 	}), a;
 }
-function go(e) {
+function vo(e) {
 	return e.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
-function _o(e) {
+function yo(e) {
 	return /^[a-z0-9]+(-[a-z0-9]+)+$/.test(e) && e !== "layout-studio-draft";
 }
 // src/api.ts
-var vo = (e) => e.callWS({ type: "layout_studio/data" }), yo = (e, t) => e.callWS({
+var bo = (e) => e.callWS({ type: "layout_studio/data" }), xo = (e, t) => e.callWS({
 	type: "layout_studio/profile/save",
 	profile: t
-}), bo = (e, t) => e.callWS({
+}), So = (e, t) => e.callWS({
 	type: "layout_studio/profile/delete",
 	profile_id: t
-}), xo = (e, t) => e.callWS({
+}), Co = (e, t) => e.callWS({
 	type: "layout_studio/measurement/delete",
 	measurement_id: t
-}), So = (e, t) => e.callWS({
+}), wo = (e, t) => e.callWS({
 	type: "layout_studio/project/save",
 	project: t
-}), Co = (e, t) => e.callWS({
+}), To = (e, t) => e.callWS({
 	type: "layout_studio/measurement/submit",
 	...t
-}), wo = (e) => e.callWS({ type: "lovelace/dashboards/list" });
-async function To(e, t) {
-	return (await wo(e)).some((e) => e.url_path === "layout-studio-draft") || await e.callWS({
+}), Eo = (e) => e.callWS({ type: "lovelace/dashboards/list" });
+async function Do(e, t) {
+	return (await Eo(e)).some((e) => e.url_path === "layout-studio-draft") || await e.callWS({
 		type: "lovelace/dashboards/create",
 		url_path: Ja,
 		title: "Layout-Studio Entwurf",
@@ -3155,11 +3162,11 @@ async function To(e, t) {
 		url_path: "layout-studio-draft"
 	}))?.views?.[0]?.cards?.length ?? 0;
 }
-async function Eo(e, t, n) {
-	return (await wo(e)).some((e) => e.url_path === t) ? n.includes(t) ? "eigenes" : "fremd" : "neu";
+async function Oo(e, t, n) {
+	return (await Eo(e)).some((e) => e.url_path === t) ? n.includes(t) ? "eigenes" : "fremd" : "neu";
 }
-async function Do(e, t, n, r, i) {
-	let a = await Eo(e, t, i);
+async function ko(e, t, n, r, i) {
+	let a = await Oo(e, t, i);
 	if (a === "fremd") throw Error(`„${t}“ gehört nicht dem Studio – wird nicht überschrieben`);
 	a === "neu" && await e.callWS({
 		type: "lovelace/dashboards/create",
@@ -3185,21 +3192,21 @@ function Z(e, t, n, r) {
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
 // src/cards.ts
-var Oo;
-function ko(e, t, n = "Zeitüberschreitung") {
+var Ao;
+function jo(e, t, n = "Zeitüberschreitung") {
 	return Promise.race([e, new Promise((e, r) => setTimeout(() => r(Error(n)), t))]);
 }
-async function Ao() {
+async function Mo() {
 	if (typeof window.loadCardHelpers != "function") try {
-		await ko(customElements.whenDefined("partial-panel-resolver"), 3e3), await ko(document.createElement("partial-panel-resolver")._getRoutes([{
+		await jo(customElements.whenDefined("partial-panel-resolver"), 3e3), await jo(document.createElement("partial-panel-resolver")._getRoutes([{
 			component_name: "lovelace",
 			url_path: "a"
-		}]).routes.a.load(), 8e3, "Lovelace lädt nicht"), await ko(customElements.whenDefined("hui-view"), 5e3, "hui-view fehlt");
+		}]).routes.a.load(), 8e3, "Lovelace lädt nicht"), await jo(customElements.whenDefined("hui-view"), 5e3, "hui-view fehlt");
 	} catch (e) {
 		console.warn("[Layout-Studio] Lovelace nachladen:", e);
 	}
 }
-function jo(e) {
+function No(e) {
 	let t;
 	try {
 		t = new URL(e, location.origin).pathname;
@@ -3214,7 +3221,7 @@ function jo(e) {
 		}
 	});
 }
-function Mo(e) {
+function Po(e) {
 	if (e.type === "module") return import(
 		/* @vite-ignore */
 		e.url
@@ -3229,15 +3236,15 @@ function Mo(e) {
 	}
 	return Promise.resolve();
 }
-var No = null;
-function Po(e) {
-	return No || (No = (async () => {
-		await Ao();
+var Fo = null;
+function Io(e) {
+	return Fo || (Fo = (async () => {
+		await Mo();
 		let t = [];
 		try {
 			t = await e.callWS({ type: "lovelace/resources" });
 		} catch {}
-		let n = t.filter((e) => !jo(e.url)), r = await Promise.allSettled(n.map((e) => ko(Mo(e), 8e3))), i = [];
+		let n = t.filter((e) => !No(e.url)), r = await Promise.allSettled(n.map((e) => jo(Po(e), 8e3))), i = [];
 		return r.forEach((e, t) => {
 			e.status === "rejected" && !/already been used/.test(String(e.reason?.message ?? "")) && i.push(n[t].url);
 		}), {
@@ -3245,18 +3252,31 @@ function Po(e) {
 			loaded: n.length - i.length,
 			failed: i
 		};
-	})(), No);
+	})(), Fo);
 }
-async function Fo(e) {
+async function Lo(e) {
 	if (typeof window.loadCardHelpers == "function") return (await window.loadCardHelpers()).createCardElement(e);
 	let t = String(e.type), n = t.startsWith("custom:") ? t.slice(7) : `hui-${t}-card`;
-	await ko(customElements.whenDefined(n), 5e3, `<${n}> nicht definiert`);
+	await jo(customElements.whenDefined(n), 5e3, `<${n}> nicht definiert`);
 	let r = document.createElement(n);
 	return r.setConfig?.(e), r;
 }
-var Io = class extends w {
+var Ro = class extends w {
 	constructor(...e) {
-		super(...e), this._error = "", this._key = "", this._gen = 0;
+		super(...e), this._error = "", this._key = "", this._gen = 0, this._lastH = -1;
+	}
+	disconnectedCallback() {
+		super.disconnectedCallback(), this._ro?.disconnect();
+	}
+	_watch(e) {
+		this._ro?.disconnect(), this._lastH = -1, this._ro = new ResizeObserver(() => {
+			let t = Math.round(e.offsetHeight);
+			t !== this._lastH && t !== 0 && (this._lastH = t, this.dispatchEvent(new CustomEvent("ls-size", {
+				detail: { height: t },
+				bubbles: !0,
+				composed: !0
+			})));
+		}), this._ro.observe(e);
 	}
 	updated(e) {
 		if (e.has("config") || e.has("hass")) {
@@ -3267,12 +3287,12 @@ var Io = class extends w {
 	async _build() {
 		let e = ++this._gen, t = this.config;
 		if (t && this.hass) try {
-			await Po(this.hass);
-			let n = await Fo(t);
+			await Io(this.hass);
+			let n = await Lo(t);
 			if (e !== this._gen) return;
 			n.hass = this.hass, n.addEventListener("ll-rebuild", (e) => {
 				e.stopPropagation(), this._key = "", this.requestUpdate("config");
-			}, { once: !0 }), this._error = "", this._el = n, this.renderRoot.querySelector(".box")?.replaceChildren(n);
+			}, { once: !0 }), this._error = "", this._el = n, this.renderRoot.querySelector(".box")?.replaceChildren(n), this._watch(n);
 		} catch (t) {
 			e === this._gen && (this._error = t?.message || String(t));
 		}
@@ -3281,15 +3301,15 @@ var Io = class extends w {
 		return y`<div class="box"></div>${this._error ? y`<div class="err">✖ ${this._error}</div>` : ""}`;
 	}
 };
-Oo = Io, Oo.styles = o`
+Ao = Ro, Ao.styles = o`
     :host { display: block; }
-    .box { display: contents; }
+    .box { display: block; }
     .err { font-size: 12px; color: var(--error-color, #db4437); padding: 8px; }
-  `, Z([T({ attribute: !1 })], Io.prototype, "hass", void 0), Z([T({ attribute: !1 })], Io.prototype, "config", void 0), Z([E()], Io.prototype, "_error", void 0);
+  `, Z([T({ attribute: !1 })], Ro.prototype, "hass", void 0), Z([T({ attribute: !1 })], Ro.prototype, "config", void 0), Z([E()], Ro.prototype, "_error", void 0);
 // src/panel.ts
-var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
+var zo, Bo = "text/x-layout-studio-entity", Vo = 150, Q = class extends w {
 	constructor(...e) {
-		super(...e), this.narrow = !1, this._error = "", this._selected = null, this._tab = "raster", this._mode = "bearbeiten", this._left = "ebenen", this._selCard = null, this._q = "", this._domain = "", this._area = "", this._drag = null, this._dropSlot = null, this._yaml = "", this._yamlErr = "", this._confirmDel = !1, this._cardsReady = !1, this._zoom = .6, this._status = "", this._busy = !1, this._publishOpen = !1, this._publishState = "", this._confirmOverwrite = !1, this._frameKey = 0, this._loading = !1;
+		super(...e), this.narrow = !1, this._error = "", this._selected = null, this._tab = "raster", this._mode = "bearbeiten", this._left = "ebenen", this._selCard = null, this._q = "", this._domain = "", this._area = "", this._drag = null, this._dropSlot = null, this._yaml = "", this._yamlErr = "", this._confirmDel = !1, this._cardsReady = !1, this._heights = {}, this._autoGrow = /* @__PURE__ */ new Map(), this._zoom = .6, this._status = "", this._busy = !1, this._publishOpen = !1, this._publishState = "", this._confirmOverwrite = !1, this._frameKey = 0, this._loading = !1;
 	}
 	updated(e) {
 		e.has("hass") && this.hass && !this._data && !this._loading && this._load();
@@ -3297,8 +3317,8 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 	async _load() {
 		this._loading = !0;
 		try {
-			let e = await vo(this.hass);
-			e.project || (e.project = Xa(e.profiles[0]?.id ?? ""), await So(this.hass, e.project)), e.project = no(e.project), this._data = e, Po(this.hass).then((e) => {
+			let e = await bo(this.hass);
+			e.project || (e.project = Xa(e.profiles[0]?.id ?? ""), await wo(this.hass, e.project)), e.project = io(e.project), this._data = e, Io(this.hass).then((e) => {
 				this._cardsReady = !0, e.helpers ? e.failed.length && this._flash(`! ${e.failed.length} Ressource(n) nicht ladbar: ${e.failed.join(", ")}`) : this._flash("! Karten-Helfer fehlen – Karten werden direkt erzeugt (Fallback)");
 			});
 		} catch (e) {
@@ -3330,7 +3350,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 				...e
 			}
 		}, window.clearTimeout(this._saveTimer), this._saveTimer = window.setTimeout(() => {
-			So(this.hass, this._project).catch((e) => this._flash(`✖ Speichern: ${e?.message || e}`));
+			wo(this.hass, this._project).catch((e) => this._flash(`✖ Speichern: ${e?.message || e}`));
 		}, 600);
 	}
 	_setModel(e) {
@@ -3353,7 +3373,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 		this._status = e;
 	}
 	_addCell() {
-		let { col: e, row: t } = to(this._model), n = {
+		let { col: e, row: t } = ro(this._model), n = {
 			id: X(),
 			name: `Zelle ${this._model.cells.length + 1}`,
 			col: e,
@@ -3383,7 +3403,31 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 		}) : "", this._yamlErr = "";
 	}
 	_setCards(e, t) {
-		this._setCell(e, { cards: t }), this._syncYaml();
+		this._setCell(e, { cards: t }), this._autoGrow.set(e, Date.now() + 4e3), this._syncYaml();
+	}
+	_onSize(e, t) {
+		if (this._heights[e] === t) return;
+		this._heights = {
+			...this._heights,
+			[e]: t
+		};
+		let n = this._autoGrow.get(e);
+		n && Date.now() < n ? this._fit(e, !0) : this._autoGrow.delete(e);
+	}
+	_fit(e, t = !1) {
+		let n = this._model.cells.find((t) => t.id === e), r = this._heights[e];
+		if (!n || !r) return;
+		let i = Math.min(no(this._model, this._profile, r), this._model.rows);
+		if (i === n.rowSpan || t && i < n.rowSpan) return;
+		let a = {
+			...n,
+			rowSpan: i
+		};
+		oo(this._model, a) ? (this._setCell(e, { rowSpan: i }), this._flash(`✔ „${n.name}“ ist jetzt ${i} Zeile${i === 1 ? "" : "n"} hoch`)) : (this._autoGrow.delete(e), this._flash(`! „${n.name}“ braucht ${i} Zeilen – darunter ist belegt. Platz schaffen, dann „Höhe anpassen“.`));
+	}
+	_tooTall(e) {
+		let t = this._heights[e.id];
+		return !!t && e.cards.length > 0 && t > to(this._model, this._profile, e.rowSpan) + 2;
 	}
 	_updateCard(e, t) {
 		let n = this._model.cells.find((t) => t.id === e);
@@ -3417,19 +3461,19 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 	}
 	_dropEntity(e, t) {
 		if (!this.hass?.states?.[e]) return;
-		let n = co(e), r = String(this.hass.states[e].attributes?.friendly_name ?? e), i = this._model, a = t ? ao(i, t.col, t.row) : i.cells.find((e) => e.id === this._selected);
+		let n = uo(e), r = String(this.hass.states[e].attributes?.friendly_name ?? e), i = this._model, a = t ? so(i, t.col, t.row) : i.cells.find((e) => e.id === this._selected);
 		if (a) {
 			this._setCards(a.id, [...a.cards, n]), this._select(a.id, n.id), this._flash(`✔ „${r}“ in „${a.name}“ gestapelt`);
 			return;
 		}
-		let o = t ?? to(i), s = ao(i, o.col, o.row) ? null : so(i, o.col, o.row, r, n);
+		let o = t ?? ro(i), s = so(i, o.col, o.row) ? null : lo(i, o.col, o.row, r, n);
 		s ? (this._setModel({ cells: [...i.cells, s] }), this._select(s.id, n.id), this._flash(`✔ „${r}“ als neue Zelle angelegt`)) : this._flash("✖ Kein freier Platz im Raster – Zelle auswählen oder Raster vergrößern");
 	}
 	_slotFromEvent(e) {
 		let t = this.renderRoot.querySelector(".grid");
 		if (!t) return null;
 		let n = t.getBoundingClientRect();
-		return oo(this._model, this._profile, (e.clientX - n.left) / this._zoom, (e.clientY - n.top) / this._zoom);
+		return co(this._model, this._profile, (e.clientX - n.left) / this._zoom, (e.clientY - n.top) / this._zoom);
 	}
 	_dragStart(e, t, n) {
 		if (e.button !== 0) return;
@@ -3465,7 +3509,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 		(a.col !== t.ghost.col || a.row !== t.ghost.row || a.colSpan !== t.ghost.colSpan || a.rowSpan !== t.ghost.rowSpan) && (this._drag = {
 			...t,
 			ghost: a,
-			ok: io(r, a)
+			ok: oo(r, a)
 		});
 	}
 	_dragEnd() {
@@ -3480,19 +3524,19 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 		}) : this._flash("✖ Platz belegt – Zelle bleibt, wo sie war"));
 	}
 	_onDragOver(e) {
-		if (!e.dataTransfer?.types.includes(Ro)) return;
+		if (!e.dataTransfer?.types.includes(Bo)) return;
 		e.preventDefault(), e.dataTransfer.dropEffect = "copy";
 		let t = this._slotFromEvent(e);
 		t && (t.col !== this._dropSlot?.col || t.row !== this._dropSlot?.row) && (this._dropSlot = t);
 	}
 	_onDrop(e) {
-		let t = e.dataTransfer?.getData(Ro), n = this._slotFromEvent(e);
+		let t = e.dataTransfer?.getData(Bo), n = this._slotFromEvent(e);
 		this._dropSlot = null, t && (e.preventDefault(), this._dropEntity(t, n));
 	}
 	async _saveDraft() {
 		this._busy = !0;
 		try {
-			let e = await To(this.hass, ho(this._project, this._profile)), t = e === this._model.cells.length;
+			let e = await Do(this.hass, _o(this._project, this._profile)), t = e === this._model.cells.length;
 			this._setProject({ draftSaved: t }), this._frameKey++, this._flash(t ? `✔ Entwurf gespeichert (${e} Zellen, Gegenprobe ok)` : `✖ Gegenprobe: ${e} statt ${this._model.cells.length} Zellen`), t && (this._mode = "vorschau");
 		} catch (e) {
 			this._flash(`✖ Entwurf: ${e?.message || e}`);
@@ -3511,13 +3555,13 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 		this._publishOpen = !0, this._confirmOverwrite = !1, await this._checkTarget();
 	}
 	_suggestUrl(e) {
-		let t = go(e);
+		let t = vo(e);
 		return t.includes("-") ? t : `${t || "tablet"}-dashboard`;
 	}
 	async _checkTarget() {
 		let e = this._project.publishTarget;
-		if (this._publishState = "", _o(e.urlPath)) try {
-			this._publishState = await Eo(this.hass, e.urlPath, this._data.published);
+		if (this._publishState = "", yo(e.urlPath)) try {
+			this._publishState = await Oo(this.hass, e.urlPath, this._data.published);
 		} catch (e) {
 			this._flash(`✖ ${e?.message || e}`);
 		}
@@ -3528,7 +3572,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 		else {
 			this._busy = !0;
 			try {
-				await Do(this.hass, e.urlPath, e.title, ho(this._project, this._profile), this._data.published), this._data.published.includes(e.urlPath) || (this._data = {
+				await ko(this.hass, e.urlPath, e.title, _o(this._project, this._profile), this._data.published), this._data.published.includes(e.urlPath) || (this._data = {
 					...this._data,
 					published: [...this._data.published, e.urlPath]
 				}), this._publishOpen = !1, this._flash(`✔ Veröffentlicht: /${e.urlPath}/${Ya}`);
@@ -3541,7 +3585,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 	}
 	async _saveProfile(e) {
 		try {
-			let t = await yo(this.hass, e);
+			let t = await xo(this.hass, e);
 			this._data = {
 				...this._data,
 				profiles: t
@@ -3564,7 +3608,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 	}
 	async _deleteProfile(e) {
 		try {
-			let t = await bo(this.hass, e.id);
+			let t = await So(this.hass, e.id);
 			this._data = {
 				...this._data,
 				profiles: t
@@ -3585,7 +3629,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 	}
 	async _measurementAsNew(e) {
 		let t = {
-			id: `${go(e.label) || "geraet"}-${e.orientation}-${X().slice(0, 4)}`,
+			id: `${vo(e.label) || "geraet"}-${e.orientation}-${X().slice(0, 4)}`,
 			name: `${e.label} ${e.orientation}`,
 			width: e.width,
 			height: e.height,
@@ -3599,7 +3643,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 	}
 	async _deleteMeasurement(e) {
 		try {
-			let t = await xo(this.hass, e.id);
+			let t = await Co(this.hass, e.id);
 			this._data = {
 				...this._data,
 				measurements: t
@@ -3625,7 +3669,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 		return y`
       <header>
         <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
-        <h1>Layout-Studio</h1><span class="rev">Rev. ${6} · E1b</span>
+        <h1>Layout-Studio</h1><span class="rev">Rev. ${7} · E1b</span>
         ${e ? y`
           <div class="spacer"></div>
           <select title="Gerät" @change=${(e) => this._setProject({
@@ -3679,19 +3723,19 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 		return y`
       <ul>
         ${this._model.cells.map((t) => y`
-          <li class="${t.id === this._selected ? "sel" : ""} ${e.has(t.id) ? "bad" : ""}" @click=${() => this._select(t.id)}>
+          <li class="${t.id === this._selected ? "sel" : ""} ${e.has(t.id) || this._tooTall(t) ? "bad" : ""}" @click=${() => this._select(t.id)}>
             <span>${t.name}</span><small>${t.col},${t.row} · ${t.colSpan}×${t.rowSpan}</small>
           </li>
           ${t.cards.map((e) => y`
             <li class="sub ${e.id === this._selCard && t.id === this._selected ? "sel" : ""}"
-              @click=${() => this._select(t.id, e.id)}><span>↳ ${fo(e, this.hass)}</span><small>${e.config.type}</small></li>`)}`)}
+              @click=${() => this._select(t.id, e.id)}><span>↳ ${mo(e, this.hass)}</span><small>${e.config.type}</small></li>`)}`)}
       </ul>
       <button @click=${this._addCell}>+ Leere Zelle</button>
-      ${e.size ? y`<p class="warn">Rot = überlappt sich</p>` : x}
+      ${e.size || this._model.cells.some((e) => this._tooTall(e)) ? y`<p class="warn">Rot = überlappt sich oder Inhalt zu hoch</p>` : x}
     `;
 	}
 	_paneLibrary() {
-		let e = this.hass, t = mo(e), n = mo(e, this._q, this._domain, this._area), r = [...new Set(t.map((e) => e.domain))].sort(), i = Object.values(e.areas ?? {}).sort((e, t) => e.name.localeCompare(t.name, "de")), a = (t) => t ? e.areas?.[t]?.name ?? t : "";
+		let e = this.hass, t = go(e), n = go(e, this._q, this._domain, this._area), r = [...new Set(t.map((e) => e.domain))].sort(), i = Object.values(e.areas ?? {}).sort((e, t) => e.name.localeCompare(t.name, "de")), a = (t) => t ? e.areas?.[t]?.name ?? t : "";
 		return y`
       <input type="search" placeholder="Suchen …" .value=${this._q}
         @input=${(e) => this._q = e.target.value} />
@@ -3708,17 +3752,17 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
       </div>
       <p class="hint">${n.length} von ${t.length} · auf die Leinwand ziehen oder ＋ (→ ausgewählte Zelle)</p>
       <ul class="lib">
-        ${n.slice(0, zo).map((e) => y`
+        ${n.slice(0, Vo).map((e) => y`
           <li draggable="true" title=${e.id}
             @dragstart=${(t) => {
-			t.dataTransfer?.setData(Ro, e.id), t.dataTransfer?.setData("text/plain", e.id), t.dataTransfer && (t.dataTransfer.effectAllowed = "copy");
+			t.dataTransfer?.setData(Bo, e.id), t.dataTransfer?.setData("text/plain", e.id), t.dataTransfer && (t.dataTransfer.effectAllowed = "copy");
 		}}
             @dragend=${() => this._dropSlot = null}>
             <span><b>${e.name}</b><small>${e.id}${e.areaId ? ` · ${a(e.areaId)}` : ""}</small></span>
             <button class="small" title="Hinzufügen" @click=${() => this._dropEntity(e.id, null)}>＋</button>
           </li>`)}
       </ul>
-      ${n.length > zo ? y`<p class="hint">Nur die ersten ${zo} – Suche eingrenzen.</p>` : x}
+      ${n.length > Vo ? y`<p class="hint">Nur die ersten ${Vo} – Suche eingrenzen.</p>` : x}
     `;
 	}
 	_deviceBox(e) {
@@ -3749,16 +3793,18 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
         ${et(e.cells, (e) => e.id, (e) => {
 			let t = e.id === this._selected, a = i?.id === e.id;
 			return y`
-            <div class="cell ${e.cards.length ? "live" : "ph"} ${t ? "sel" : ""} ${n.has(e.id) ? "bad" : ""} ${a ? "dragging" : ""}"
+            <div class="cell ${e.cards.length ? "live" : "ph"} ${t ? "sel" : ""} ${n.has(e.id) || this._tooTall(e) ? "bad" : ""} ${a ? "dragging" : ""}"
               style=${o(e)} @click=${() => {
 				r || this._select(e.id, this._selected === e.id ? this._selCard : null);
 			}}>
-              ${e.cards.length ? this._cardsReady ? y`<ls-card .hass=${this.hass} .config=${ro(e)}></ls-card>` : y`<div class="loading">Karten laden …</div>` : y`<span class="label">${e.name}</span>`}
+              ${e.cards.length ? this._cardsReady ? y`<ls-card .hass=${this.hass} .config=${ao(e)}
+                        @ls-size=${(t) => this._onSize(e.id, t.detail.height)}></ls-card>` : y`<div class="loading">Karten laden …</div>` : y`<span class="label">${e.name}</span>`}
               ${r ? y`
                 <div class="overlay" title=${`${e.name} – ziehen zum Verschieben`}
                   @pointerdown=${(t) => this._dragStart(t, e, "move")}
                   @pointermove=${this._dragMove} @pointerup=${this._dragEnd} @pointercancel=${this._dragEnd}>
                   ${e.cards.length ? y`<span class="tag">${e.name}${e.cards.length > 1 ? ` · ${e.cards.length}` : ""}</span>` : x}
+                  ${this._tooTall(e) ? y`<span class="over" title="Inhalt ragt über die Zelle – Zelle auswählen → „Höhe anpassen“">⚠ zu hoch</span>` : x}
                   <div class="handle" title="Größe ändern"
                     @pointerdown=${(t) => this._dragStart(t, e, "resize")}
                     @pointermove=${this._dragMove} @pointerup=${this._dragEnd} @pointercancel=${this._dragEnd}></div>
@@ -3831,6 +3877,13 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
         ${this._num("Höhe", e.rowSpan, 1, t.rows, (t) => this._setCell(e.id, { rowSpan: t }))}
       </div>
 
+      ${e.cards.length ? y`
+        <div class="row">
+          <button class="small" @click=${() => this._fit(e.id)}
+            title="Zellhöhe auf den Inhalt setzen (wächst oder schrumpft)">Höhe anpassen</button>
+          ${this._tooTall(e) ? y`<span class="hint err">Inhalt ist höher als die Zelle</span>` : x}
+        </div>` : x}
+
       <h3>Karten ${e.cards.length > 1 ? y`<small class="hint">(Stapel, oben → unten)</small>` : x}</h3>
       ${e.cards.length === 0 ? y`<p class="hint">Leer = Platzhalter. Entität aus der Bibliothek hierher ziehen oder dort ＋ tippen.</p>` : x}
       <ul class="cards">
@@ -3838,7 +3891,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
           <li class=${t.id === this._selCard ? "sel" : ""} @click=${() => {
 			this._selCard = t.id, this._syncYaml();
 		}}>
-            <span>${fo(t, this.hass)}<small>${t.config.type}</small></span>
+            <span>${mo(t, this.hass)}<small>${t.config.type}</small></span>
             <span class="row">
               <button class="small" ?disabled=${n === 0} title="Nach oben" @click=${(n) => {
 			n.stopPropagation(), this._moveCard(e.id, t.id, -1);
@@ -3860,14 +3913,14 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
     `;
 	}
 	_cardEditor(e, t) {
-		let n = t.config.type, r = lo.find((e) => e.type === n), i = this.hass?.states ?? {}, a = typeof t.config.entity == "string" ? t.config.entity : "";
+		let n = t.config.type, r = fo.find((e) => e.type === n), i = this.hass?.states ?? {}, a = typeof t.config.entity == "string" ? t.config.entity : "";
 		return y`
       <div class="editor">
         <div class="two">
           <label>Kartentyp
-            <select @change=${(n) => this._updateCard(e.id, uo(t, n.target.value))}>
+            <select @change=${(n) => this._updateCard(e.id, po(t, n.target.value))}>
               ${r ? x : y`<option selected value=${n}>${n} (eigener)</option>`}
-              ${lo.map((e) => y`<option value=${e.type} ?selected=${e.type === n}>${e.label}</option>`)}
+              ${fo.map((e) => y`<option value=${e.type} ?selected=${e.type === n}>${e.label}</option>`)}
             </select>
           </label>
           ${r?.entity || a ? y`
@@ -3948,14 +4001,14 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
 	_paneCode() {
 		return y`
       <p class="hint">Erzeugter Dashboard-Code (nur lesen). Läuft mit layout-card auch ohne Studio.</p>
-      <pre>${qa(ho(this._project, this._profile), {
+      <pre>${qa(_o(this._project, this._profile), {
 			lineWidth: 120,
 			noRefs: !0
 		})}</pre>
     `;
 	}
 	_publishDialog() {
-		let e = this._project.publishTarget, t = _o(e.urlPath), n = {
+		let e = this._project.publishTarget, t = yo(e.urlPath), n = {
 			neu: "Neues Dashboard wird angelegt.",
 			eigenes: "Existiert schon (vom Studio angelegt) – wird überschrieben.",
 			fremd: "Existiert schon und gehört NICHT dem Studio – wird nicht angefasst. Anderen Pfad wählen."
@@ -3993,7 +4046,7 @@ var Lo, Ro = "text/x-layout-studio-entity", zo = 150, Q = class extends w {
     `;
 	}
 };
-Lo = Q, Lo.styles = o`
+zo = Q, zo.styles = o`
     :host { display: flex; flex-direction: column; height: 100%; background: var(--primary-background-color); color: var(--primary-text-color); font-family: var(--ha-font-family-body, Roboto, sans-serif); font-size: 14px; }
     header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 12px 4px 4px; background: var(--app-header-background-color); color: var(--app-header-text-color, #fff); }
     header h1 { font-size: 20px; font-weight: 500; margin: 0; }
@@ -4054,6 +4107,7 @@ Lo = Q, Lo.styles = o`
     .handle { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none;
       background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, .7) 50%); border-bottom-right-radius: 12px; opacity: 0; }
     .cell:hover .handle, .cell.sel .handle { opacity: 1; }
+    .over { position: absolute; bottom: 4px; left: 4px; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--error-color, #db4437); color: #fff; pointer-events: none; }
     .ghost { z-index: 3; border-radius: 12px; border: 2px dashed #fff; background: rgba(3, 169, 244, .25); pointer-events: none; }
     .ghost.no { border-color: var(--error-color, #db4437); background: rgba(219, 68, 55, .3); }
     li.sub { padding-left: 18px; font-size: 13px; }
@@ -4084,24 +4138,24 @@ Lo = Q, Lo.styles = o`
       .body { grid-template-columns: 1fr; }
       .layers, .inspector { border: none; border-top: 1px solid var(--divider-color); }
     }
-  `, Z([T({ attribute: !1 })], Q.prototype, "hass", void 0), Z([T({ type: Boolean })], Q.prototype, "narrow", void 0), Z([E()], Q.prototype, "_data", void 0), Z([E()], Q.prototype, "_error", void 0), Z([E()], Q.prototype, "_selected", void 0), Z([E()], Q.prototype, "_tab", void 0), Z([E()], Q.prototype, "_mode", void 0), Z([E()], Q.prototype, "_left", void 0), Z([E()], Q.prototype, "_selCard", void 0), Z([E()], Q.prototype, "_q", void 0), Z([E()], Q.prototype, "_domain", void 0), Z([E()], Q.prototype, "_area", void 0), Z([E()], Q.prototype, "_drag", void 0), Z([E()], Q.prototype, "_dropSlot", void 0), Z([E()], Q.prototype, "_yaml", void 0), Z([E()], Q.prototype, "_yamlErr", void 0), Z([E()], Q.prototype, "_confirmDel", void 0), Z([E()], Q.prototype, "_cardsReady", void 0), Z([E()], Q.prototype, "_zoom", void 0), Z([E()], Q.prototype, "_status", void 0), Z([E()], Q.prototype, "_busy", void 0), Z([E()], Q.prototype, "_publishOpen", void 0), Z([E()], Q.prototype, "_publishState", void 0), Z([E()], Q.prototype, "_confirmOverwrite", void 0), Z([E()], Q.prototype, "_frameKey", void 0);
+  `, Z([T({ attribute: !1 })], Q.prototype, "hass", void 0), Z([T({ type: Boolean })], Q.prototype, "narrow", void 0), Z([E()], Q.prototype, "_data", void 0), Z([E()], Q.prototype, "_error", void 0), Z([E()], Q.prototype, "_selected", void 0), Z([E()], Q.prototype, "_tab", void 0), Z([E()], Q.prototype, "_mode", void 0), Z([E()], Q.prototype, "_left", void 0), Z([E()], Q.prototype, "_selCard", void 0), Z([E()], Q.prototype, "_q", void 0), Z([E()], Q.prototype, "_domain", void 0), Z([E()], Q.prototype, "_area", void 0), Z([E()], Q.prototype, "_drag", void 0), Z([E()], Q.prototype, "_dropSlot", void 0), Z([E()], Q.prototype, "_yaml", void 0), Z([E()], Q.prototype, "_yamlErr", void 0), Z([E()], Q.prototype, "_confirmDel", void 0), Z([E()], Q.prototype, "_cardsReady", void 0), Z([E()], Q.prototype, "_heights", void 0), Z([E()], Q.prototype, "_zoom", void 0), Z([E()], Q.prototype, "_status", void 0), Z([E()], Q.prototype, "_busy", void 0), Z([E()], Q.prototype, "_publishOpen", void 0), Z([E()], Q.prototype, "_publishState", void 0), Z([E()], Q.prototype, "_confirmOverwrite", void 0), Z([E()], Q.prototype, "_frameKey", void 0);
 // src/measure.ts
-var Bo, Vo = "layout-studio-measure-label";
-function Ho() {
+var Ho, Uo = "layout-studio-measure-label";
+function Wo() {
 	try {
-		return localStorage.getItem(Vo) || "";
+		return localStorage.getItem(Uo) || "";
 	} catch {
 		return "";
 	}
 }
-function Uo(e) {
+function Go(e) {
 	try {
-		localStorage.setItem(Vo, e);
+		localStorage.setItem(Uo, e);
 	} catch {}
 }
 var $ = class extends w {
 	constructor(...e) {
-		super(...e), this.narrow = !1, this._w = window.innerWidth, this._h = window.innerHeight, this._label = Ho(), this._msg = "", this._busy = !1, this._onResize = () => {
+		super(...e), this.narrow = !1, this._w = window.innerWidth, this._h = window.innerHeight, this._label = Wo(), this._msg = "", this._busy = !1, this._onResize = () => {
 			this._w = window.innerWidth, this._h = window.innerHeight;
 		};
 	}
@@ -4117,9 +4171,9 @@ var $ = class extends w {
 	async _send() {
 		if (!this.hass) return;
 		let e = this._label.trim() || "Unbenannt";
-		Uo(e), this._busy = !0, this._msg = "";
+		Go(e), this._busy = !0, this._msg = "";
 		try {
-			await Co(this.hass, {
+			await To(this.hass, {
 				label: e,
 				width: this._w,
 				height: this._h,
@@ -4138,7 +4192,7 @@ var $ = class extends w {
 		return y`
       <header>
         <ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>
-        <h1>Layout-Studio · Messen</h1><span class="rev">Rev. ${6}</span>
+        <h1>Layout-Studio · Messen</h1><span class="rev">Rev. ${7}</span>
       </header>
       <main>
         <div class="big">${this._w} × ${this._h}</div>
@@ -4162,7 +4216,7 @@ var $ = class extends w {
     `;
 	}
 };
-Bo = $, Bo.styles = o`
+Ho = $, Ho.styles = o`
     :host { display: block; min-height: 100%; background: var(--primary-background-color); color: var(--primary-text-color); font-family: var(--ha-font-family-body, Roboto, sans-serif); }
     header { display: flex; align-items: center; gap: 8px; padding: 4px 16px 4px 4px; background: var(--app-header-background-color); color: var(--app-header-text-color, #fff); }
     h1 { font-size: 20px; font-weight: 500; margin: 0; }
@@ -4178,4 +4232,4 @@ Bo = $, Bo.styles = o`
     button { font: inherit; padding: 12px; border-radius: 10px; border: none; background: var(--primary-color); color: var(--text-primary-color, #fff); cursor: pointer; }
     button[disabled] { opacity: .5; }
     .msg { min-height: 1.4em; }
-  `, Z([T({ attribute: !1 })], $.prototype, "hass", void 0), Z([T({ type: Boolean })], $.prototype, "narrow", void 0), Z([E()], $.prototype, "_w", void 0), Z([E()], $.prototype, "_h", void 0), Z([E()], $.prototype, "_label", void 0), Z([E()], $.prototype, "_msg", void 0), Z([E()], $.prototype, "_busy", void 0), customElements.get("ls-card") || customElements.define("ls-card", Io), customElements.get("layout-studio-panel") || customElements.define("layout-studio-panel", Q), customElements.get("layout-studio-measure") || customElements.define("layout-studio-measure", $);
+  `, Z([T({ attribute: !1 })], $.prototype, "hass", void 0), Z([T({ type: Boolean })], $.prototype, "narrow", void 0), Z([E()], $.prototype, "_w", void 0), Z([E()], $.prototype, "_h", void 0), Z([E()], $.prototype, "_label", void 0), Z([E()], $.prototype, "_msg", void 0), Z([E()], $.prototype, "_busy", void 0), customElements.get("ls-card") || customElements.define("ls-card", Ro), customElements.get("layout-studio-panel") || customElements.define("layout-studio-panel", Q), customElements.get("layout-studio-measure") || customElements.define("layout-studio-measure", $);

@@ -1,5 +1,5 @@
 # Layout-Studio – Projektkontext
-Stand: 30.11.2026 · Projektphase: E1b in Arbeit (Rev. 6)
+Stand: 30.11.2026 · Projektphase: E1b in Arbeit (Rev. 7)
 
 ## 1. Worum geht's
 Ein WYSIWYG-Dashboard-Editor als **eigener Menüpunkt in der Home-Assistant-Seitenleiste** (Custom Panel), ausgeliefert als **eigene HACS-Integration**.
@@ -123,7 +123,9 @@ Typische Fallen: Scope-Wildwuchs (→ Parkplatz, WIP = 1), Faden verlieren nach 
 - Rev. 5: vite 8, js-yaml 5 (keine Funktionsänderung).
 - E1b-Entscheidungen (Alex): Karten kommen per Entität aus der Bibliothek (Ziehen oder ＋), Standardkarte = HA-Tile, Ablegen auf belegte Zelle = stapeln (vertical-stack).
 - Rev. 6 (E1b Teil 1, v0.3.0): Zellen haben `cards[]` (0 = Platzhalter, 1 = Karte, mehrere = vertical-stack); Live-Karten auf der Leinwand (`ls-card`, Laufzeit aus dem Spike in `cards.ts`); Entitäten-Bibliothek (Suche, Raum, Domain, ohne versteckte/Diagnose); Zellen ziehen + Größe ändern mit Raster-Snap, belegte Plätze werden abgelehnt; Modi Bearbeiten/Bedienen/Vorschau; Inspector mit Kartenstapel (↑↓✕), Typ, Entität, YAML.
-- Nächster Schritt: Alex testet Rev. 6 im echten HA → Feedback (Bugs zuerst) → E1b Teil 2 (Kandidaten: Vorschau = Gerät prüfen, Karten-Höhe füllt Zelle, Undo light) → E1b-Abnahme (Tablet-Seite in < 30 min).
+- Rev. 6 im echten HA installiert (30.11.). Bug von Alex: gestapelte Karten ragen in die Zelle darunter.
+- Rev. 7: Fix – `<ls-card>` meldet die natürliche Kartenhöhe (ResizeObserver); nach Kartenänderungen wächst die Zelle 4 s lang automatisch mit (nur wachsen, nur wenn frei), sonst Warnung + Markierung „⚠ zu hoch“; Inspector-Knopf „Höhe anpassen“ (wächst/schrumpft).
+- Nächster Schritt: Alex testet Rev. 6/7 im echten HA → Feedback (Bugs zuerst) → E1b Teil 2 (Kandidaten: Vorschau = Gerät prüfen, Karten-Höhe füllt Zelle, Undo light) → E1b-Abnahme (Tablet-Seite in < 30 min).
 
 ## 14. Code-Aufbau
 - `custom_components/layout_studio/__init__.py` – Store laden, WebSocket-Befehle, statischer Pfad, zwei Panels (Studio admin-only, Mess-Seite für alle)
