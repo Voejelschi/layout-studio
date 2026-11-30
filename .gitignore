@@ -1,2 +1,13 @@
 __pycache__/
 *.pyc
+
+# Geheimnisse & lokale Umgebung – nie committen
+secrets.yaml
+.env
+.env.*
+*.pem
+*.key
+.venv/
+venv/
+.DS_Store
+*.log
