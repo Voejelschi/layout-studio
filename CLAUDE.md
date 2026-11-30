@@ -1,5 +1,5 @@
 # Layout-Studio – Projektkontext
-Stand: 30.11.2026 · Projektphase: E0 abgeschlossen (v0.1.0), E1a startet
+Stand: 30.11.2026 · Projektphase: E1a in Arbeit (Rev. 4)
 
 ## 1. Worum geht's
 Ein WYSIWYG-Dashboard-Editor als **eigener Menüpunkt in der Home-Assistant-Seitenleiste** (Custom Panel), ausgeliefert als **eigene HACS-Integration**.
@@ -20,6 +20,7 @@ https://claude.ai/artifact/Jf98repog3Mm9ss7XApa9k
 - Claude schreibt den Code, Alex testet und gibt Feedback
 - Erst kurz abstimmen, dann umsetzen. Fragen **einzeln nacheinander** stellen, nicht gebündelt
 - Eigene Ideen und Verbesserungsvorschläge ausdrücklich erwünscht
+- Technische Optionen: Claude entscheidet selbst und wählt immer die robusteste, fehlerärmste Variante (kurz begründen statt fragen). Gefragt wird nur bei Produkt-/UX-Entscheidungen und Dingen, die nur Alex weiß
 - Technik: Code + kurze Erklärung, was er macht
 - Jeder Code-Stand bekommt eine **Revisionsnummer** (im Code + Changelog)
 - Lösungen gründlich durchdenken und gegen meine installierten HACS-Karten/Integrationen prüfen, ob es dort etwas Besseres gibt
@@ -34,7 +35,7 @@ https://claude.ai/artifact/Jf98repog3Mm9ss7XApa9k
 - Pro Etappe ein HACS-Release (Git-Tag); Rollback über HACS-Version
 
 ## 4. Repo & Ablage
-- Code: https://github.com/Voejelschi/layout-studio (öffentlich, für HACS). Stand: Rev. 3 = Release v0.1.0 (E0 abgeschlossen)
+- Code: https://github.com/Voejelschi/layout-studio (öffentlich, für HACS). Stand: Rev. 4 (E1a), letzter Release v0.1.0
 - Bestehendes Repo für Dashboards/Config: Voejelschi/homeassistant
 - Doku: Notion-Hub „Home Assistant“
 
@@ -114,9 +115,14 @@ Typische Fallen: Scope-Wildwuchs (→ Parkplatz, WIP = 1), Faden verlieren nach 
 - Rev. 2: Fix „Fehler beim Erzeugen“ bei allen Karten – loadCardHelpers fehlt, wenn das Studio direkt geöffnet wird → Lovelace-Frontend selbst nachladen + Fallback-Erzeugung; Ressourcen parallel mit Timeout, schon geladene überspringen (card-mod doppelt geladen); Menü-Knopf; iframe erst nach gespeichertem Entwurf.
 - Rev. 3 (= v0.1.0): Aufräumen – „schon registriert“ als Info, Kiosk-Prüfung über Ressourcenliste, keine doppelten Protokollzeilen.
 - E0-Abnahme (30.11.): 4 Fremd-Karten inkl. card-mod rendern ✔, Overlay fängt Klicks ab ✔, Speichern + Gegenprobe ✔, Kiosk nur im Entwurf ✔. Funde in Alex' HA: mushroom + mushroom-better-sliders kollidieren, tote Ressource /local/logbook-card.js.
-- Nächster Schritt: E1a abstimmen und starten (Fire-Messung kommt mit dem Mess-Knopf in E1a).
+- Fire-Tablet ist mit normalem (Nicht-Admin-)Benutzer angemeldet → Mess-Seite für alle Benutzer.
+- Rev. 4 (E1a): Neuaufbau in Lit/TS (Vite). Studio: Ebenen | Raster-Leinwand | Inspector (Raster/Zelle/Profile/Code), Profile + Messungen in `.storage/layout_studio`, Mess-Seite `/layout-studio-messen` (ohne Seitenleisten-Eintrag, auch Nicht-Admins), Entwurf → Vorschau (iframe) → Veröffentlichen in eigenes Dashboard; fremde Dashboards werden nie überschrieben, eigene nur nach Bestätigung. Zellen sind noch Platzhalter (markdown).
+- Nächster Schritt: Alex testet Rev. 4 → E1a-Abnahme (Messwert vom Fire = Profil, veröffentlichtes Dashboard läuft auf dem Fire) → Release v0.2.0 → E1b.
 
 ## 14. Code-Aufbau
-- `custom_components/layout_studio/__init__.py` – registriert statischen Pfad + Panel
-- `custom_components/layout_studio/frontend/layout-studio-panel.js` – Panel (aktuell Vanilla-JS ohne Build-Schritt)
-- Revisionsnummer: `const.py` (REVISION) und Kopf der Panel-Datei (REV) gemeinsam hochzählen
+- `custom_components/layout_studio/__init__.py` – Store laden, WebSocket-Befehle, statischer Pfad, zwei Panels (Studio admin-only, Mess-Seite für alle)
+- `store.py` – `.storage/layout_studio`: profiles, measurements, project, published
+- `websocket.py` – `layout_studio/*`-Befehle; nur `measurement/submit` ohne Admin
+- `frontend-src/` – Lit + TS: `panel.ts` (Studio), `measure.ts` (Mess-Seite), `model.ts` (Modell + Serializer → grid-layout), `api.ts`; Tests `npm test`, Build `npm run build` → schreibt `frontend/layout-studio-panel.js` (wird committet)
+- `custom_components/layout_studio/frontend/layout-studio-panel.js` – Panel; ab E1a gebaut aus `frontend-src/` (Lit + TypeScript, Vite), Build-Ergebnis wird committet
+- Revisionsnummer: `const.py` (REVISION) und `frontend-src/src/version.ts` (REV) gemeinsam hochzählen
