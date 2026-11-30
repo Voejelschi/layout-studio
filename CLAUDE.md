@@ -1,5 +1,5 @@
 # Layout-Studio – Projektkontext
-Stand: 30.11.2026 · Projektphase: E1a abgeschlossen (v0.2.0-rev4), E1b als Nächstes
+Stand: 30.11.2026 · Projektphase: E1b in Arbeit (Rev. 6)
 
 ## 1. Worum geht's
 Ein WYSIWYG-Dashboard-Editor als **eigener Menüpunkt in der Home-Assistant-Seitenleiste** (Custom Panel), ausgeliefert als **eigene HACS-Integration**.
@@ -119,12 +119,16 @@ Typische Fallen: Scope-Wildwuchs (→ Parkplatz, WIP = 1), Faden verlieren nach 
 - Fire-Tablet ist mit normalem (Nicht-Admin-)Benutzer angemeldet → Mess-Seite für alle Benutzer.
 - Rev. 4 (E1a): Neuaufbau in Lit/TS (Vite). Studio: Ebenen | Raster-Leinwand | Inspector (Raster/Zelle/Profile/Code), Profile + Messungen in `.storage/layout_studio`, Mess-Seite `/layout-studio-messen` (ohne Seitenleisten-Eintrag, auch Nicht-Admins), Entwurf → Vorschau (iframe) → Veröffentlichen in eigenes Dashboard; fremde Dashboards werden nie überschrieben, eigene nur nach Bestätigung. Zellen sind noch Platzhalter (markdown).
 - E1a-Abnahme (30.11.): alle 5 Testpunkte ok (Studio lädt, Mess-Seite auf dem Fire, Messung → Profil, Entwurf/Vorschau, veröffentlichtes Dashboard füllt das Fire ohne Scrollen).
-- Nächster Schritt: E1b abstimmen – echte Karten statt Platzhalter, Drag & Drop mit Raster-Snap, Bearbeiten-/Bedienen-Modus.
+- Repo-Härtung (30.11.): CI „Prüfen“ (HACS, hassfest, Typen/Tests), Dependabot, SECURITY.md, MIT-Lizenz, Ruleset main. Direkt auf `main` pushen ist für Claude gesperrt → Änderungen als Branch + PR, Alex merged.
+- Rev. 5: vite 8, js-yaml 5 (keine Funktionsänderung).
+- E1b-Entscheidungen (Alex): Karten kommen per Entität aus der Bibliothek (Ziehen oder ＋), Standardkarte = HA-Tile, Ablegen auf belegte Zelle = stapeln (vertical-stack).
+- Rev. 6 (E1b Teil 1, v0.3.0): Zellen haben `cards[]` (0 = Platzhalter, 1 = Karte, mehrere = vertical-stack); Live-Karten auf der Leinwand (`ls-card`, Laufzeit aus dem Spike in `cards.ts`); Entitäten-Bibliothek (Suche, Raum, Domain, ohne versteckte/Diagnose); Zellen ziehen + Größe ändern mit Raster-Snap, belegte Plätze werden abgelehnt; Modi Bearbeiten/Bedienen/Vorschau; Inspector mit Kartenstapel (↑↓✕), Typ, Entität, YAML.
+- Nächster Schritt: Alex testet Rev. 6 im echten HA → Feedback (Bugs zuerst) → E1b Teil 2 (Kandidaten: Vorschau = Gerät prüfen, Karten-Höhe füllt Zelle, Undo light) → E1b-Abnahme (Tablet-Seite in < 30 min).
 
 ## 14. Code-Aufbau
 - `custom_components/layout_studio/__init__.py` – Store laden, WebSocket-Befehle, statischer Pfad, zwei Panels (Studio admin-only, Mess-Seite für alle)
 - `store.py` – `.storage/layout_studio`: profiles, measurements, project, published
 - `websocket.py` – `layout_studio/*`-Befehle; nur `measurement/submit` ohne Admin
-- `frontend-src/` – Lit + TS: `panel.ts` (Studio), `measure.ts` (Mess-Seite), `model.ts` (Modell + Serializer → grid-layout), `api.ts`; Tests `npm test`, Build `npm run build` → schreibt `frontend/layout-studio-panel.js` (wird committet)
+- `frontend-src/` – Lit + TS: `panel.ts` (Studio), `measure.ts` (Mess-Seite), `model.ts` (Modell + Serializer → grid-layout, Raster-Logik, Bibliothek), `cards.ts` (Lovelace/Ressourcen nachladen + `<ls-card>`), `api.ts`; Tests `npm test`, Build `npm run build` → schreibt `frontend/layout-studio-panel.js` (wird committet)
 - `custom_components/layout_studio/frontend/layout-studio-panel.js` – Panel; ab E1a gebaut aus `frontend-src/` (Lit + TypeScript, Vite), Build-Ergebnis wird committet
 - Revisionsnummer: `const.py` (REVISION) und `frontend-src/src/version.ts` (REV) gemeinsam hochzählen

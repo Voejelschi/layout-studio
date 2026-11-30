@@ -1,5 +1,5 @@
 // Modell-Logik und Serializer: JSON-Modell → layout-card-Dashboard
-import type { Cell, Model, Profile, Project } from "./types";
+import type { CardConf, Cell, Hass, Model, Profile, Project } from "./types";
 
 export const HEADER_HEIGHT = 56; // HA-Kopfzeile, wenn Kiosk aus
 export const DRAFT_URL = "layout-studio-draft";
@@ -18,11 +18,11 @@ export function defaultProject(profileId: string): Project {
       padding: 12,
       kiosk: true,
       cells: [
-        { id: newId(), name: "Kopfzeile", col: 1, row: 1, colSpan: 4, rowSpan: 1 },
-        { id: newId(), name: "Licht", col: 1, row: 2, colSpan: 2, rowSpan: 2 },
-        { id: newId(), name: "Klima", col: 3, row: 2, colSpan: 2, rowSpan: 2 },
-        { id: newId(), name: "Medien", col: 1, row: 4, colSpan: 4, rowSpan: 2 },
-        { id: newId(), name: "Navigation", col: 1, row: 6, colSpan: 4, rowSpan: 1 },
+        { id: newId(), name: "Kopfzeile", col: 1, row: 1, colSpan: 4, rowSpan: 1, cards: [] },
+        { id: newId(), name: "Licht", col: 1, row: 2, colSpan: 2, rowSpan: 2, cards: [] },
+        { id: newId(), name: "Klima", col: 3, row: 2, colSpan: 2, rowSpan: 2, cards: [] },
+        { id: newId(), name: "Medien", col: 1, row: 4, colSpan: 4, rowSpan: 2, cards: [] },
+        { id: newId(), name: "Navigation", col: 1, row: 6, colSpan: 4, rowSpan: 1, cards: [] },
       ],
     },
   };
@@ -65,11 +65,128 @@ export function rowHeight(m: Model, p: Profile): number {
 export function freeSpot(m: Model): { col: number; row: number } {
   for (let row = 1; row <= m.rows; row++) {
     for (let col = 1; col <= m.cols; col++) {
-      const probe: Cell = { id: "_", name: "", col, row, colSpan: 1, rowSpan: 1 };
+      const probe: Cell = { id: "_", name: "", col, row, colSpan: 1, rowSpan: 1, cards: [] };
       if (!m.cells.some((c) => intersects(c, probe))) return { col, row };
     }
   }
   return { col: 1, row: 1 };
+}
+
+/** Ältere Projekte (E1a) auf das aktuelle Modell bringen */
+export function normalizeProject(p: Project): Project {
+  const cells = (p.model?.cells ?? []).map((c) => ({
+    ...c,
+    cards: Array.isArray(c.cards)
+      ? c.cards.filter((k) => k && typeof k.config?.type === "string").map((k) => ({ id: k.id || newId(), config: k.config }))
+      : [],
+  }));
+  return { ...p, model: { ...p.model, cells } };
+}
+
+/** Lovelace-Karte einer Zelle (ohne Rasterposition). Leere Zelle = Platzhalter */
+export function cellCard(c: Cell): Record<string, unknown> {
+  if (c.cards.length === 0) {
+    return {
+      type: "markdown",
+      content: `### ${c.name}`,
+      // Platzhalter füllt die Zelle; ohne card-mod wird die Zeile einfach ignoriert
+      card_mod: { style: "ha-card { height: 100%; box-sizing: border-box; }" },
+    };
+  }
+  if (c.cards.length === 1) return { ...c.cards[0].config };
+  return { type: "vertical-stack", cards: c.cards.map((k) => ({ ...k.config })) };
+}
+
+/** Passt die Zelle ins Raster, ohne andere zu überdecken? */
+export function canPlace(m: Model, c: Cell, ignoreId = c.id): boolean {
+  if (c.col < 1 || c.row < 1 || c.colSpan < 1 || c.rowSpan < 1) return false;
+  if (c.col + c.colSpan - 1 > m.cols || c.row + c.rowSpan - 1 > m.rows) return false;
+  return !m.cells.some((o) => o.id !== ignoreId && intersects(o, c));
+}
+
+/** Welche Zelle liegt auf diesem Rasterplatz? */
+export function cellAt(m: Model, col: number, row: number): Cell | undefined {
+  return m.cells.find((c) => col >= c.col && col < c.col + c.colSpan && row >= c.row && row < c.row + c.rowSpan);
+}
+
+/** Pixel (relativ zur Raster-Fläche, ungezoomt) → Rasterplatz, immer innerhalb des Rasters */
+export function pointToSlot(m: Model, p: Profile, x: number, y: number): { col: number; row: number } {
+  const cw = (p.width - 2 * m.padding - (m.cols - 1) * m.gap) / m.cols;
+  const rh = rowHeight(m, p);
+  const col = Math.floor((x - m.padding + m.gap / 2) / (cw + m.gap)) + 1;
+  const row = Math.floor((y - m.padding + m.gap / 2) / (rh + m.gap)) + 1;
+  return { col: Math.min(Math.max(col, 1), m.cols), row: Math.min(Math.max(row, 1), m.rows) };
+}
+
+/** Neue Zelle für eine abgelegte Karte: 2 breit, wenn rechts Platz ist, sonst 1 */
+export function newCellAt(m: Model, col: number, row: number, name: string, card: CardConf): Cell | null {
+  for (const colSpan of [2, 1]) {
+    const c: Cell = { id: newId(), name, col, row, colSpan, rowSpan: 1, cards: [card] };
+    if (canPlace(m, c)) return c;
+  }
+  return null;
+}
+
+/** Standardkarte für eine Entität: HA-Tile (nativ, läuft ohne HACS) */
+export function defaultCard(entityId: string): CardConf {
+  return { id: newId(), config: { type: "tile", entity: entityId } };
+}
+
+/** Kartentypen im Inspector; alles andere geht über das YAML-Feld */
+export const CARD_TYPES: { type: string; label: string; entity: boolean }[] = [
+  { type: "tile", label: "Tile (Standard)", entity: true },
+  { type: "button", label: "Button", entity: true },
+  { type: "entity", label: "Entität", entity: true },
+  { type: "light", label: "Licht (Rad)", entity: true },
+  { type: "thermostat", label: "Thermostat", entity: true },
+  { type: "media-control", label: "Medien", entity: true },
+  { type: "sensor", label: "Sensor (Verlauf)", entity: true },
+  { type: "picture-entity", label: "Bild / Kamera", entity: true },
+  { type: "markdown", label: "Text (Markdown)", entity: false },
+];
+
+/** Typ wechseln, Entität mitnehmen, typfremde Felder verwerfen */
+export function switchType(card: CardConf, type: string): CardConf {
+  const entity = card.config.entity;
+  const meta = CARD_TYPES.find((t) => t.type === type);
+  const config: CardConf["config"] = { type };
+  if (meta?.entity && typeof entity === "string") config.entity = entity;
+  if (type === "markdown") config.content = typeof entity === "string" ? `{{ states('${entity}') }}` : "Text";
+  return { ...card, config };
+}
+
+export function cardLabel(k: CardConf, hass?: Hass): string {
+  const e = k.config.entity;
+  if (typeof e === "string") return String(hass?.states?.[e]?.attributes?.friendly_name ?? e);
+  return k.config.type;
+}
+
+export interface EntityItem { id: string; name: string; domain: string; areaId: string | null }
+
+/** Raum einer Entität: direkt an der Entität oder über ihr Gerät */
+export function areaOf(hass: Hass, entityId: string): string | null {
+  const reg = hass.entities?.[entityId];
+  if (reg?.area_id) return reg.area_id;
+  const dev = reg?.device_id ? hass.devices?.[reg.device_id] : undefined;
+  return dev?.area_id ?? null;
+}
+
+/** Entitäten für die Bibliothek: ohne versteckte und Diagnose-/Konfig-Entitäten */
+export function entityList(hass: Hass, query = "", domain = "", area = ""): EntityItem[] {
+  const q = query.trim().toLowerCase();
+  const out: EntityItem[] = [];
+  for (const [id, st] of Object.entries(hass.states ?? {})) {
+    const reg = hass.entities?.[id];
+    if (reg?.hidden || reg?.entity_category) continue;
+    const d = id.split(".")[0];
+    if (domain && d !== domain) continue;
+    const a = areaOf(hass, id);
+    if (area && (area === "_none" ? a !== null : a !== area)) continue;
+    const name = String(st.attributes?.friendly_name ?? id);
+    if (q && !name.toLowerCase().includes(q) && !id.includes(q)) continue;
+    out.push({ id, name, domain: d, areaId: a });
+  }
+  return out.sort((x, y) => x.name.localeCompare(y.name, "de"));
 }
 
 /** Lovelace-Konfiguration erzeugen (läuft auch ohne Studio – nur layout-card + optional card-mod) */
@@ -79,14 +196,11 @@ export function toLovelace(project: Project, profile: Profile): Record<string, u
   const cards = m.cells.map((raw) => {
     const c = clampCell(raw, m);
     return {
-      type: "markdown",
-      content: `### ${c.name}`,
+      ...cellCard(c),
       view_layout: {
         "grid-column": `${c.col} / span ${c.colSpan}`,
         "grid-row": `${c.row} / span ${c.rowSpan}`,
       },
-      // Platzhalter füllt die Zelle; ohne card-mod wird die Zeile einfach ignoriert
-      card_mod: { style: "ha-card { height: 100%; box-sizing: border-box; }" },
     };
   });
   const config: Record<string, unknown> = {
