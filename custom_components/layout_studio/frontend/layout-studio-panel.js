@@ -1,8 +1,10 @@
 /*
  * Layout-Studio – Panel
- * Rev. 2 · E0 Spike (Machbarkeitstests, Wegwerf-Code erlaubt)
+ * Rev. 3 · E0 Spike (Machbarkeitstests, Wegwerf-Code erlaubt)
  *
  * Changelog
+ *   Rev. 3  Aufräumen: „schon registriert“ ist Info statt Warnung, Kiosk-Prüfung über
+ *           Ressourcenliste, keine doppelten Protokollzeilen mehr.
  *   Rev. 2  Fix: Karten-Helfer fehlten beim direkten Öffnen → Lovelace selbst nachladen
  *           + Fallback-Erzeugung; Ressourcen parallel mit Timeout und ohne Doppel-Laden
  *           (card-mod-Warnung); Menü-Knopf; iframe erst wenn Entwurf existiert.
@@ -11,7 +13,7 @@
  *           Vorschau skaliert vs. iframe in Gerätegröße, Kiosk-Test.
  */
 
-const REV = 2;
+const REV = 3;
 
 const withTimeout = (p, ms, what = "Timeout") =>
   Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
@@ -159,15 +161,17 @@ class LayoutStudioPanel extends HTMLElement {
     const skipped = res.length - todo.length;
     // parallel, jede Datei max. 8 s – eine hängende Ressource blockiert nicht mehr alles
     const results = await Promise.allSettled(todo.map((r) => withTimeout(this._loadOne(r), 8000)));
-    let fail = 0;
+    let fail = 0, dup = 0;
     results.forEach((x, i) => {
       if (x.status === "rejected") {
+        if (/already been used/.test(x.reason?.message || "")) { dup++; return; }
         fail++;
         this.log("warn", `Ressource fehlgeschlagen: ${todo[i].url} (${x.reason?.message || x.reason})`);
       }
     });
     this.log(fail ? "warn" : "ok",
-      `Ressourcen: ${todo.length - fail} nachgeladen, ${skipped} waren schon da, ${fail} Fehler`);
+      `Ressourcen: ${todo.length - fail - dup} nachgeladen, ${skipped + dup} waren schon registriert, ${fail} Fehler`);
+    this._resources = res;
   }
 
   _checkHelpers() {
@@ -177,12 +181,14 @@ class LayoutStudioPanel extends HTMLElement {
       "bubble-card": "Bubble Card",
       "button-card": "button-card",
       "grid-layout": "layout-card (grid-layout)",
-      "kiosk-mode": "Kiosk Mode",
     };
     for (const [tag, name] of Object.entries(tags)) {
       const found = !!customElements.get(tag);
       this.log(found ? "ok" : "warn", `${name}: ${found ? "verfügbar" : "nicht gefunden (Element " + tag + ")"}`);
     }
+    // kiosk-mode legt kein eigenes Element an → in der Ressourcenliste suchen
+    const kiosk = (this._resources || []).some((r) => /kiosk-mode/i.test(r.url));
+    this.log(kiosk ? "ok" : "warn", `Kiosk Mode: ${kiosk ? "als Ressource eingebunden" : "nicht in den Ressourcen gefunden"}`);
   }
 
   /* ---------- Karten-Konfigurationen für den Test ---------- */
@@ -232,6 +238,7 @@ class LayoutStudioPanel extends HTMLElement {
   /* ---------- Test 1: Fremd-Karten ---------- */
 
   async _renderCardsTest() {
+    const gen = (this._gen = (this._gen || 0) + 1);
     const box = this.shadowRoot.getElementById("cards");
     box.innerHTML = "";
     if (!this._entity) {
@@ -266,7 +273,7 @@ class LayoutStudioPanel extends HTMLElement {
         this.log("fail", `${d.label}: ${e.message || e}`);
         continue;
       }
-      setTimeout(() => this._checkCell(d, slot, status), 2500);
+      setTimeout(() => { if (gen === this._gen) this._checkCell(d, slot, status); }, 2500);
     }
     this._applyEditMode();
   }

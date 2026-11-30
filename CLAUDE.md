@@ -1,5 +1,5 @@
 # Layout-Studio – Projektkontext
-Stand: 30.11.2026 · Projektphase: Planung abgeschlossen, E0 (Spike) steht als Nächstes an
+Stand: 30.11.2026 · Projektphase: E0 abgeschlossen (v0.1.0), E1a startet
 
 ## 1. Worum geht's
 Ein WYSIWYG-Dashboard-Editor als **eigener Menüpunkt in der Home-Assistant-Seitenleiste** (Custom Panel), ausgeliefert als **eigene HACS-Integration**.
@@ -34,7 +34,7 @@ https://claude.ai/artifact/Jf98repog3Mm9ss7XApa9k
 - Pro Etappe ein HACS-Release (Git-Tag); Rollback über HACS-Version
 
 ## 4. Repo & Ablage
-- Code: https://github.com/Voejelschi/layout-studio (öffentlich, für HACS). Stand: Rev. 2 (Spike E0)
+- Code: https://github.com/Voejelschi/layout-studio (öffentlich, für HACS). Stand: Rev. 3 = Release v0.1.0 (E0 abgeschlossen)
 - Bestehendes Repo für Dashboards/Config: Voejelschi/homeassistant
 - Doku: Notion-Hub „Home Assistant“
 
@@ -95,7 +95,7 @@ https://claude.ai/artifact/Jf98repog3Mm9ss7XApa9k
 Typische Fallen: Scope-Wildwuchs (→ Parkplatz, WIP = 1), Faden verlieren nach Schichtpause (→ Übergabe-Notiz), Perfektion vor Nutzen (→ ab E1b am echten Fire-Dashboard benutzen).
 
 ## 10. Ideen-Parkplatz
-Smart Guides & Ausrichten · Tastenkürzel (laufend) · Zustands-Simulator · QR-Link: Entwurf auf Gerät testen · Live-Push aufs Tablet (Fully Kiosk REST) · Git-Export ins Repo · Nachtmodus-Dimmer · Füllstand-Effekt · Mehrfachauswahl/Gruppieren · Performance-Budget-Zähler · Kommentare an Karten
+**Geräte-Bibliothek** (Wunsch Alex, für final): große Auswahl gängiger Tablet-/Handy-Formate als Profile (hoch/quer, echte CSS-px), statt nur Fire/A22/Eigene Maße – Kandidat für E1a-Erweiterung bzw. vor Release 1.0 · Smart Guides & Ausrichten · Tastenkürzel (laufend) · Zustands-Simulator · QR-Link: Entwurf auf Gerät testen · Live-Push aufs Tablet (Fully Kiosk REST) · Git-Export ins Repo · Nachtmodus-Dimmer · Füllstand-Effekt · Mehrfachauswahl/Gruppieren · Performance-Budget-Zähler · Kommentare an Karten
 
 ## 11. Meine HA-Umgebung
 - Geräte: Wandtablet **Fire HD 8 (12. Gen) hochkant**, 800×1280 physisch, vermutlich ~600×960 CSS-px (per Mess-Knopf verifizieren); **Samsung Galaxy A22 5G** hochkant (~360×800 CSS-px)
@@ -112,7 +112,9 @@ Smart Guides & Ausrichten · Tastenkürzel (laufend) · Zustands-Simulator · QR
 ## 13. Stand + nächster Schritt
 - Rev. 1: Integrations-Gerüst (config_flow, Panel nur für Admins) + Spike-Testseite (Messen, 4 Fremd-Karten inkl. card-mod-Check, Bearbeiten-Overlay, Entwurf `layout-studio-draft` per WebSocket, Vorschau skaliert vs. iframe, Kiosk-Schalter). Das Panel lädt die Dashboard-Ressourcen selbst nach, weil Custom Cards sonst erst beim Öffnen eines Dashboards geladen werden.
 - Rev. 2: Fix „Fehler beim Erzeugen“ bei allen Karten – loadCardHelpers fehlt, wenn das Studio direkt geöffnet wird → Lovelace-Frontend selbst nachladen + Fallback-Erzeugung; Ressourcen parallel mit Timeout, schon geladene überspringen (card-mod doppelt geladen); Menü-Knopf; iframe erst nach gespeichertem Entwurf.
-- Nächster Schritt: Alex testet Rev. 2 (5 Testpunkte oben auf der Seite) → Ergebnisse auswerten → E0 abschließen → E1a.
+- Rev. 3 (= v0.1.0): Aufräumen – „schon registriert“ als Info, Kiosk-Prüfung über Ressourcenliste, keine doppelten Protokollzeilen.
+- E0-Abnahme (30.11.): 4 Fremd-Karten inkl. card-mod rendern ✔, Overlay fängt Klicks ab ✔, Speichern + Gegenprobe ✔, Kiosk nur im Entwurf ✔. Funde in Alex' HA: mushroom + mushroom-better-sliders kollidieren, tote Ressource /local/logbook-card.js.
+- Nächster Schritt: E1a abstimmen und starten (Fire-Messung kommt mit dem Mess-Knopf in E1a).
 
 ## 14. Code-Aufbau
 - `custom_components/layout_studio/__init__.py` – registriert statischen Pfad + Panel
