@@ -1,8 +1,11 @@
 // Mit REVISION in const.py gemeinsam hochzählen
-export const REV = 5;
+export const REV = 6;
 
 /*
  * Changelog
+ *   Rev. 6  E1b Teil 1: echte Live-Karten in den Zellen, Entitäten-Bibliothek (Suche, Raum, Typ), Ablegen per
+ *           Ziehen/＋ (Tile, gestapelt in belegter Zelle), Zellen ziehen + Größe ändern mit Raster-Snap,
+ *           Modi Bearbeiten/Bedienen/Vorschau, Karten-Inspector (Typ, Entität, YAML, Reihenfolge).
  *   Rev. 5  Abhängigkeiten: vite 6 → 8, js-yaml 4 → 5 (bringt eigene Typen mit, @types/js-yaml entfernt).
  *           Panel-Datei 116 → 94 kB. YAML-Ausgabe inhaltlich gleich, keine Funktionsänderung.
  *   Rev. 4  E1a: Neuaufbau in Lit/TS (Vite). Studio mit Ebenen, Raster-Leinwand, Inspector,

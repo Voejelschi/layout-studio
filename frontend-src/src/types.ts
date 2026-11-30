@@ -1,9 +1,24 @@
 // Gemeinsame Typen für Studio und Mess-Seite
 
+export interface HassEntity {
+  entity_id: string;
+  state: string;
+  attributes: { friendly_name?: string; icon?: string; [k: string]: unknown };
+}
+
+/** Auszug aus den Registries, die das HA-Frontend im hass-Objekt mitliefert */
+export interface HassEntityReg { entity_id: string; area_id?: string | null; device_id?: string | null; hidden?: boolean; entity_category?: string | null }
+export interface HassDeviceReg { id?: string; area_id?: string | null }
+export interface HassArea { area_id: string; name: string }
+
 export interface Hass {
   callWS<T = unknown>(msg: Record<string, unknown>): Promise<T>;
   config: { version: string };
   user?: { name: string; is_admin: boolean };
+  states?: Record<string, HassEntity>;
+  entities?: Record<string, HassEntityReg>;
+  devices?: Record<string, HassDeviceReg>;
+  areas?: Record<string, HassArea>;
 }
 
 export interface Profile {
@@ -29,7 +44,13 @@ export interface Measurement {
   time: string;
 }
 
-/** Eine Zelle im Raster – in E1a noch ein Platzhalter */
+/** Eine Karte = normale Lovelace-Kartenkonfiguration + eigene ID fürs Studio */
+export interface CardConf {
+  id: string;
+  config: Record<string, unknown> & { type: string };
+}
+
+/** Eine Zelle im Raster: 0 Karten = Platzhalter, 1 = Karte, mehrere = Stapel */
 export interface Cell {
   id: string;
   name: string;
@@ -37,6 +58,7 @@ export interface Cell {
   row: number; // 1-basiert
   colSpan: number;
   rowSpan: number;
+  cards: CardConf[];
 }
 
 /** Eigenes Modell = Wahrheitsquelle, daraus wird das Dashboard erzeugt */
