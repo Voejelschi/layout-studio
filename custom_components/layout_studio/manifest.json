@@ -1,0 +1,14 @@
+{
+  "domain": "layout_studio",
+  "name": "Layout-Studio",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["http", "frontend", "panel_custom", "lovelace"],
+  "documentation": "https://github.com/Voejelschi/layout-studio",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Voejelschi/layout-studio/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.0.1"
+}
